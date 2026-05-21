@@ -4,6 +4,8 @@ Cavemen Web makes AI chat sites answer shorter. It adds a local instruction
 before your message so ChatGPT, Claude, Gemini, DeepSeek, and other
 supported sites cut filler and keep substance.
 
+[Visit/Install Chrome Extension](https://chromewebstore.google.com/detail/caveman-web/dgbfdhhijdadedocefkaogeobgmgdhaf?authuser=0&hl=en) 
+
 No backend. No analytics. No chat storage.
 
 ## Screenshots
