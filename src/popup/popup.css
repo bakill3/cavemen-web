@@ -264,3 +264,71 @@ footer {
   line-height: 1.45;
 }
 .example .muted { margin: 6px 0 2px; }
+
+.muted.micro { font-size: 10px; }
+
+.stats-scope {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.scope-btn {
+  background: transparent;
+  border: 1px solid #3a3128;
+  color: #a99e87;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.scope-btn.active {
+  color: #f3d99a;
+  border-color: #8a6f3a;
+  background: #2a2218;
+}
+
+.methodology {
+  margin-top: 8px;
+}
+.methodology summary {
+  cursor: pointer;
+  font-size: 10px;
+  color: #c89a4a;
+  list-style: none;
+  user-select: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.methodology summary::-webkit-details-marker { display: none; }
+.methodology summary::before { content: "▸ "; color: #8a7e66; }
+.methodology[open] summary::before { content: "▾ "; }
+
+.hotkey-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+}
+.hotkey-row span {
+  color: #d8cfba;
+  font-size: 12px;
+}
+.hotkey-input {
+  background: #1c1814;
+  color: #f3d99a;
+  border: 1px solid #3a3128;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  width: 100%;
+}
+.hotkey-input:focus {
+  outline: 2px solid #c89a4a;
+  outline-offset: 1px;
+  background: #2a2218;
+}

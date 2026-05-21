@@ -99,12 +99,19 @@ stored.
 - Per-site on/off switches
 - Per-site custom prompts
 - Put the instruction before or after your prompt
-- Optional preview before sending (original, enhanced, cancel)
-- Badge on supported sites
-- Hotkeys:
-  - `Ctrl+Shift+M` cycles mode
-  - `Ctrl+Shift+E` toggles Caveman Web
-- Local estimate counters
+- Optional preview before sending — shows a diff so you can see exactly
+  what Caveman adds (green = added)
+- Badge on supported sites + toast when mode changes via hotkey or click
+- Hotkeys, customizable from the popup:
+  - default `Ctrl+Shift+M` cycles mode
+  - default `Ctrl+Shift+E` toggles Caveman Web
+- Stats card with Lifetime / Session scopes (session = since last reset)
+- "How is this estimated?" methodology note so the numbers don't pretend
+  to be tokenizer-exact
+- Resilient editor detection: when site selectors break, a viewport
+  heuristic picks the largest visible editor near the bottom
+- Future-proof DOM writes: Selection/Range fallback in case browsers
+  drop `execCommand`
 - Popup UI in English, Portuguese, Chinese, and Japanese
 
 ## Known limitations
@@ -154,22 +161,30 @@ See [PRIVACY.md](PRIVACY.md).
 
 ## Development
 
-Run the syntax check:
+Run the syntax check + ESLint (lint step skips silently if `npm install`
+has not been run, so contributors are never blocked):
 
 ```sh
 npm run lint
 ```
 
-Run the small unit checks for prompt builder and token estimator:
+Run the unit checks for prompt builder, token estimator, and defaults:
 
 ```sh
 npm test
 ```
 
-Or run both in one shot:
+Both in one shot:
 
 ```sh
 npm run check
+```
+
+Run the Playwright e2e suite (requires `npm install && npx playwright
+install chromium`):
+
+```sh
+npm run test:e2e
 ```
 
 Regenerate icons:
@@ -178,8 +193,11 @@ Regenerate icons:
 npm run icons
 ```
 
-Most site breakage lives in `src/content/site-adapters.js`. AI sites change
-their DOM a lot, so start there first.
+Most site breakage lives in `src/content/site-adapters.js`. When the
+selectors stop matching a site, the viewport heuristic in
+`viewportEditorFallback` keeps injection working until you patch the
+adapter — but the heuristic is a safety net, not a replacement, so still
+update the selector.
 
 ## Credits
 

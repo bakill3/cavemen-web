@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Caveman Web",
   "short_name": "Caveman",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ask AI chat sites to respond in terse Caveman-style prose. Local only.",
   "permissions": ["storage"],
   "host_permissions": [

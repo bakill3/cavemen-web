@@ -89,6 +89,44 @@
     return fallback;
   }
 
+  // Heuristic when adapter selectors break (site redesign): pick the largest
+  // visible editor anchored near the bottom of the viewport.
+  function viewportEditorFallback() {
+    var nodes = document.querySelectorAll(
+      'textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"]'
+    );
+    var best = null;
+    var bestScore = -Infinity;
+    var vh = window.innerHeight || 800;
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!isProbablyPromptEditor(n)) continue;
+      var r = n.getBoundingClientRect();
+      if (r.width < 120 || r.height < 18) continue;
+      if (r.bottom < 0 || r.top > vh) continue;
+      var area = r.width * r.height;
+      var distFromBottom = Math.abs(vh - r.bottom);
+      var score = area - distFromBottom * 3;
+      if (document.activeElement === n) score += 1e6;
+      if (score > bestScore) { bestScore = score; best = n; }
+    }
+    return best;
+  }
+
+  // Wrap an adapter's findEditor so a null result falls back to the viewport
+  // heuristic. Adapter selectors stay authoritative; heuristic only fires
+  // when the site DOM changed underneath us.
+  function withHeuristic(adapter) {
+    var original = adapter.findEditor;
+    adapter.findEditor = function () {
+      var found = null;
+      try { found = original.call(adapter); } catch (_) { found = null; }
+      if (found && isProbablyPromptEditor(found)) return found;
+      return viewportEditorFallback();
+    };
+    return adapter;
+  }
+
   function genericSend(editor) {
     return scopedSendButton(editor, [
       'button[aria-label*="Send" i]',
@@ -292,12 +330,38 @@
     submit: clickIfEnabled
   };
 
+  // Install heuristic fallback on every site-specific adapter. The generic
+  // fallback already searches broadly so we leave it alone.
+  [chatgpt, claude, gemini, deepseek, mistral, qwen, perplexity, poe].forEach(withHeuristic);
+
   function pickAdapter() {
     var ordered = [chatgpt, claude, gemini, deepseek, mistral, qwen, perplexity, poe];
     for (var i = 0; i < ordered.length; i++) {
       if (ordered[i].matches()) return ordered[i];
     }
     return fallback;
+  }
+
+  // Watches the DOM for SPA route changes / late editor mounts and fires a
+  // throttled callback. Used by the content script to keep the badge in sync.
+  function createDomWatcher(onChange) {
+    var pending = false;
+    function fire() {
+      if (pending) return;
+      pending = true;
+      var raf = (typeof requestAnimationFrame === "function")
+        ? requestAnimationFrame
+        : function (cb) { return setTimeout(cb, 16); };
+      raf(function () {
+        pending = false;
+        try { onChange(); } catch (_) { /* ignore */ }
+      });
+    }
+    var mo = new MutationObserver(fire);
+    try {
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (_) { /* opaque doc */ }
+    return mo;
   }
 
   function getActiveSite() {
@@ -318,6 +382,8 @@
     fallback: fallback,
     pickAdapter: pickAdapter,
     getActiveSite: getActiveSite,
-    isProbablyPromptEditor: isProbablyPromptEditor
+    isProbablyPromptEditor: isProbablyPromptEditor,
+    viewportEditorFallback: viewportEditorFallback,
+    createDomWatcher: createDomWatcher
   };
 })();

@@ -50,6 +50,17 @@ function assert(cond, msg) {
   assert(p.hasMarker("文言文 mode. test") === true, "wenyan opener detected");
   assert(p.hasMarker("normal message") === false, "no false positives");
 
+  // Regression: marker buried beyond the legacy 50k cap, near the end of an
+  // appended payload, must still be detected so we don't double-inject.
+  var bigTail = "x".repeat(60000) + "\n\n---\n[Caveman full] CAVEMAN MODE. tail";
+  assert(p.hasMarker(bigTail) === true, "marker detected near tail beyond cap");
+
+  var bigHead = "[Caveman ultra] CAVEMAN ULTRA. head\n\n---\n" + "y".repeat(60000);
+  assert(p.hasMarker(bigHead) === true, "marker detected at head of huge input");
+
+  var bigNoMarker = "z".repeat(60000);
+  assert(p.hasMarker(bigNoMarker) === false, "huge no-marker text stays clean");
+
   const customInstr = p.getInstruction("full", "  custom thing  ");
   assert(customInstr === "custom thing", "custom prompt overrides mode");
 
@@ -80,6 +91,20 @@ function assert(cond, msg) {
 
   assert(t.fromChars(0)  === 0, "fromChars 0");
   assert(t.fromChars(40) === 10, "fromChars ~chars/4");
+}
+
+// --- defaults ---
+{
+  const ctx = makeContext();
+  loadShared(ctx, "defaults.js");
+  const d = ctx.globalThis.CavemanWeb.defaults;
+
+  assert(d && typeof d === "object", "defaults exported");
+  assert(d.sessionStats && d.sessionStats.promptsEnhanced === 0, "sessionStats zero-init");
+  assert(d.hotkeyBindings && d.hotkeyBindings.cycle && d.hotkeyBindings.toggle, "hotkey bindings present");
+  assert(d.hotkeyBindings.cycle.key === "m", "cycle default key");
+  assert(d.hotkeyBindings.toggle.key === "e", "toggle default key");
+  assert(d.hotkeyBindings.cycle.ctrl === true && d.hotkeyBindings.cycle.shift === true, "cycle uses ctrl+shift");
 }
 
 if (failures.length) {

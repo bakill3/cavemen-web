@@ -8,6 +8,8 @@
   var debugFromUrl = false;
   var previewEl = null;
   var pendingPreview = null;
+  var toastEl = null;
+  var toastTimer = null;
 
   try {
     debugFromUrl = /[?&]caveman-debug=1\b/.test(location.search);
@@ -39,6 +41,8 @@
     merged.sites = Object.assign({}, d.sites, (obj && obj.sites) || {});
     merged.customPrompts = Object.assign({}, d.customPrompts, (obj && obj.customPrompts) || {});
     merged.stats = Object.assign({}, d.stats, (obj && obj.stats) || {});
+    merged.sessionStats = Object.assign({}, d.sessionStats, (obj && obj.sessionStats) || {});
+    merged.hotkeyBindings = Object.assign({}, d.hotkeyBindings, (obj && obj.hotkeyBindings) || {});
     return merged;
   }
 
@@ -68,20 +72,33 @@
     }
   }
 
+  function bumpKey(map, key, n) {
+    map[key] = (map[key] || 0) + n;
+  }
+
   async function bumpStats(userText, instruction) {
     var userTok = ns.tokens.estimate(userText);
     var instrTok = ns.tokens.estimate(instruction);
     var savedTok = Math.round(userTok * ns.tokens.savingPct(state.mode));
     var net = Math.max(0, savedTok - instrTok);
-    var stats = {
-      promptsEnhanced: (state.stats.promptsEnhanced || 0) + 1,
-      instructionTokens: (state.stats.instructionTokens || 0) + instrTok,
-      userPromptTokens: (state.stats.userPromptTokens || 0) + userTok,
-      estSavedOutputTokens: (state.stats.estSavedOutputTokens || 0) + savedTok,
-      estNetSavedTokens: (state.stats.estNetSavedTokens || 0) + net
-    };
+
+    var stats = Object.assign({}, state.stats);
+    bumpKey(stats, "promptsEnhanced", 1);
+    bumpKey(stats, "instructionTokens", instrTok);
+    bumpKey(stats, "userPromptTokens", userTok);
+    bumpKey(stats, "estSavedOutputTokens", savedTok);
+    bumpKey(stats, "estNetSavedTokens", net);
+
+    var session = Object.assign({}, state.sessionStats);
+    bumpKey(session, "promptsEnhanced", 1);
+    bumpKey(session, "instructionTokens", instrTok);
+    bumpKey(session, "userPromptTokens", userTok);
+    bumpKey(session, "estSavedOutputTokens", savedTok);
+    bumpKey(session, "estNetSavedTokens", net);
+
     state.stats = stats;
-    await ns.storage.set({ stats: stats });
+    state.sessionStats = session;
+    await ns.storage.set({ stats: stats, sessionStats: session });
   }
 
   function customPromptFor(adapter) {
@@ -127,6 +144,31 @@
     pendingPreview = null;
   }
 
+  // Build a diff of the rendered prompt vs. user text. Returns an array of
+  // segments tagged "add" (instruction Caveman injects) or "same" (user text).
+  function diffSegments(built, userText) {
+    var idx = built.indexOf(userText);
+    if (idx < 0 || !userText) {
+      return [{ type: "add", text: built }];
+    }
+    var parts = [];
+    if (idx > 0) parts.push({ type: "add", text: built.slice(0, idx) });
+    parts.push({ type: "same", text: userText });
+    var tailStart = idx + userText.length;
+    if (tailStart < built.length) parts.push({ type: "add", text: built.slice(tailStart) });
+    return parts;
+  }
+
+  function renderDiff(container, segments) {
+    container.textContent = "";
+    segments.forEach(function (seg) {
+      var span = document.createElement("span");
+      span.className = seg.type === "add" ? "caveman-web-diff-add" : "caveman-web-diff-same";
+      span.textContent = seg.text;
+      container.appendChild(span);
+    });
+  }
+
   function showPreview(adapter, editor, text) {
     closePreview();
     pendingPreview = { adapter: adapter, editor: editor, original: text };
@@ -139,10 +181,12 @@
         '<span class="caveman-web-preview-mode" data-caveman-mode></span>' +
         '<button type="button" data-caveman-close aria-label="Close">x</button>' +
       '</div>' +
-      '<label class="caveman-web-preview-label">Original</label>' +
-      '<div class="caveman-web-preview-original" data-caveman-original></div>' +
-      '<label class="caveman-web-preview-label">Enhanced (with Caveman instruction)</label>' +
-      '<textarea data-caveman-enhanced spellcheck="false"></textarea>' +
+      '<label class="caveman-web-preview-label">Diff (green = Caveman instruction)</label>' +
+      '<div class="caveman-web-preview-diff" data-caveman-diff></div>' +
+      '<details class="caveman-web-preview-advanced">' +
+        '<summary>Edit before send</summary>' +
+        '<textarea data-caveman-enhanced spellcheck="false"></textarea>' +
+      '</details>' +
       '<div class="caveman-web-preview-actions">' +
         '<button type="button" data-caveman-cancel>Cancel</button>' +
         '<button type="button" data-caveman-send-original>Send original</button>' +
@@ -150,9 +194,14 @@
       '</div>';
 
     previewEl.querySelector("[data-caveman-mode]").textContent = String(state.mode || "full").toUpperCase();
-    previewEl.querySelector("[data-caveman-original]").textContent = text;
+    var built = buildPrompt(adapter, text);
+    renderDiff(previewEl.querySelector("[data-caveman-diff]"), diffSegments(built, text));
     var textarea = previewEl.querySelector("[data-caveman-enhanced]");
-    textarea.value = buildPrompt(adapter, text);
+    textarea.value = built;
+    textarea.addEventListener("input", function () {
+      // When the user edits, rerender diff against the edited prompt.
+      renderDiff(previewEl.querySelector("[data-caveman-diff]"), diffSegments(textarea.value, text));
+    });
 
     function sendWith(value, opts) {
       if (!pendingPreview) return;
@@ -196,21 +245,52 @@
     return true;
   }
 
-  async function handleKeyDown(e) {
-    if (state && state.hotkeys && e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey) {
-      if (String(e.key).toLowerCase() === "m") {
-        e.preventDefault();
-        await cycleMode();
-        return;
-      }
-      if (String(e.key).toLowerCase() === "e") {
-        e.preventDefault();
-        state.enabled = !state.enabled;
-        await ns.storage.set({ enabled: state.enabled });
-        updateBadge();
-        return;
-      }
+  function showToast(message) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.id = "caveman-web-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.documentElement.appendChild(toastEl);
     }
+    toastEl.textContent = message;
+    toastEl.classList.add("visible");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      if (toastEl) toastEl.classList.remove("visible");
+    }, 1600);
+  }
+
+  function bindingMatches(binding, e) {
+    if (!binding || !binding.key) return false;
+    if (!!binding.ctrl !== !!e.ctrlKey) return false;
+    if (!!binding.shift !== !!e.shiftKey) return false;
+    if (!!binding.alt !== !!e.altKey) return false;
+    if (!!binding.meta !== !!e.metaKey) return false;
+    return String(e.key).toLowerCase() === String(binding.key).toLowerCase();
+  }
+
+  async function handleHotkey(e) {
+    if (!state || !state.hotkeys) return false;
+    var bindings = state.hotkeyBindings || ns.defaults.hotkeyBindings;
+    if (bindingMatches(bindings.cycle, e)) {
+      e.preventDefault();
+      await cycleMode({ showToast: true });
+      return true;
+    }
+    if (bindingMatches(bindings.toggle, e)) {
+      e.preventDefault();
+      state.enabled = !state.enabled;
+      await ns.storage.set({ enabled: state.enabled });
+      updateBadge();
+      showToast("Caveman " + (state.enabled ? "ON" : "OFF"));
+      return true;
+    }
+    return false;
+  }
+
+  async function handleKeyDown(e) {
+    if (await handleHotkey(e)) return;
 
     if (processing) return;
     if (!state || !state.enabled) return;
@@ -289,7 +369,7 @@
     }
   }
 
-  async function cycleMode() {
+  async function cycleMode(opts) {
     var order = ["lite", "full", "ultra", "wenyan"];
     var i = order.indexOf(state.mode);
     var next = order[(i + 1) % order.length];
@@ -297,12 +377,15 @@
     await ns.storage.set({ mode: next });
     updateBadge();
     dlog("mode cycled to", next);
+    if (opts && opts.showToast) showToast("Caveman: " + String(next).toUpperCase());
   }
 
   function attachListeners() {
     document.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("click", handleClick, true);
-    window.addEventListener("caveman:cycle-mode", cycleMode);
+    window.addEventListener("caveman:cycle-mode", function () {
+      cycleMode({ showToast: true });
+    });
   }
 
   ns.storage.onChanged(function (changes) {
@@ -313,6 +396,8 @@
     if (!state.sites) state.sites = ns.defaults.sites;
     if (!state.customPrompts) state.customPrompts = ns.defaults.customPrompts;
     if (!state.stats) state.stats = ns.defaults.stats;
+    if (!state.sessionStats) state.sessionStats = ns.defaults.sessionStats;
+    if (!state.hotkeyBindings) state.hotkeyBindings = ns.defaults.hotkeyBindings;
     updateBadge();
   });
 
@@ -328,6 +413,8 @@
       });
       attachListeners();
       updateBadge();
+      // Keep the badge in sync as SPA frames mount / unmount the editor.
+      ns.adapters.createDomWatcher(updateBadge);
     } catch (err) {
       dwarn("init failed", err);
     }

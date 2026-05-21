@@ -26,17 +26,22 @@
   <section class="card">
     <h2 data-i18n="mode">Mode</h2>
     <div class="modes">
-      <label><input type="radio" name="mode" value="lite" /><span>Lite</span></label>
-      <label><input type="radio" name="mode" value="full" /><span>Full</span></label>
-      <label><input type="radio" name="mode" value="ultra" /><span>Ultra</span></label>
-      <label><input type="radio" name="mode" value="wenyan" /><span>Wenyan 文言文</span></label>
+      <label title="Light touch. Drops filler but keeps natural grammar."><input type="radio" name="mode" value="lite" /><span>Lite</span></label>
+      <label title="Caveman default. Terse fragments, full technical accuracy."><input type="radio" name="mode" value="full" /><span>Full</span></label>
+      <label title="Maximum compression. Telegraphic. Drops articles."><input type="radio" name="mode" value="ultra" /><span>Ultra</span></label>
+      <label title="Compression in your own language using 文言文 structural style. Reply stays in the language you wrote in — does NOT switch to Chinese."><input type="radio" name="mode" value="wenyan" /><span>Wenyan 文言文</span></label>
     </div>
     <p class="muted" id="mode-preview"></p>
+    <p class="muted micro" id="mode-hint" data-i18n="modeHint">Hover a mode for a one-line description.</p>
   </section>
 
   <section class="card">
     <h2>
       <span data-i18n="tokens">Token estimate</span>
+      <span class="stats-scope">
+        <button type="button" class="scope-btn active" data-scope="lifetime" data-i18n="scopeLifetime">Lifetime</button>
+        <button type="button" class="scope-btn" data-scope="session" data-i18n="scopeSession">Session</button>
+      </span>
       <button type="button" id="resetStats" class="link" data-i18n="reset">reset</button>
     </h2>
     <div class="stats">
@@ -46,6 +51,10 @@
       <div><strong id="stat-net">0</strong><span data-i18n="statNet">est. net tokens saved</span></div>
     </div>
     <p class="muted" data-i18n="statsHelp">Estimates only. No chat text stored.</p>
+    <details class="methodology">
+      <summary data-i18n="howEstimated">How is this estimated?</summary>
+      <p class="muted micro" data-i18n="methodologyBody">Local heuristic. Input tokens ≈ words + punctuation + CJK chars. Saving rates per mode: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Real tokenizers (GPT, Claude) differ. Treat numbers as direction, not truth.</p>
+    </details>
   </section>
 
   <section class="card">
@@ -83,6 +92,20 @@
       </label>
     </div>
     <p class="muted" data-i18n="hotkeyHelp">Ctrl+Shift+M cycles mode. Ctrl+Shift+E toggles the extension.</p>
+    <details class="advanced">
+      <summary data-i18n="hotkeyCustomize">Customize hotkeys</summary>
+      <div class="hotkey-row">
+        <span data-i18n="hotkeyCycle">Cycle mode</span>
+        <input type="text" class="hotkey-input" data-hotkey="cycle" readonly placeholder="press combo" />
+        <button type="button" class="link" data-hotkey-reset="cycle" data-i18n="reset">reset</button>
+      </div>
+      <div class="hotkey-row">
+        <span data-i18n="hotkeyToggle">Toggle on/off</span>
+        <input type="text" class="hotkey-input" data-hotkey="toggle" readonly placeholder="press combo" />
+        <button type="button" class="link" data-hotkey-reset="toggle" data-i18n="reset">reset</button>
+      </div>
+      <p class="muted micro" data-i18n="hotkeyCaptureHelp">Click an input, then press the combo (modifiers + key). Esc cancels.</p>
+    </details>
   </section>
 
   <section class="card">

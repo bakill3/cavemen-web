@@ -114,3 +114,69 @@
   background: #8a6f3a;
   border-color: #a78645;
 }
+
+.caveman-web-preview-diff {
+  background: #120f0c;
+  color: #d8cfba;
+  border: 1px solid #3a3128;
+  border-radius: 6px;
+  padding: 8px;
+  max-height: 180px;
+  overflow: auto;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.caveman-web-diff-add {
+  background: rgba(140, 200, 110, 0.18);
+  color: #c8e6ad;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.caveman-web-diff-same {
+  color: #ece4d3;
+}
+
+.caveman-web-preview-advanced {
+  margin-top: 8px;
+}
+
+.caveman-web-preview-advanced summary {
+  cursor: pointer;
+  color: #a99e87;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
+  list-style: none;
+}
+
+.caveman-web-preview-advanced summary::-webkit-details-marker { display: none; }
+.caveman-web-preview-advanced summary::before { content: "▸ "; color: #8a7e66; }
+.caveman-web-preview-advanced[open] summary::before { content: "▾ "; }
+
+#caveman-web-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 58px;
+  z-index: 2147483647;
+  background: #2a2218;
+  color: #f3e8d8;
+  border: 1px solid #8a6f3a;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+#caveman-web-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}

@@ -11,6 +11,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-05-21
+
+### Added
+- Viewport heuristic editor fallback (`viewportEditorFallback` in
+  `src/content/site-adapters.js`). When a site adapter's selectors stop
+  matching (DOM redesign), the largest visible editable element near the
+  viewport bottom is used so injection keeps working.
+- DOM mutation watcher (`createDomWatcher`) that keeps the badge in sync
+  across SPA route changes and late-mounted editors.
+- Selection/Range fallback path in `setContentEditableText`. Used when
+  `execCommand("insertText")` returns false, dispatches
+  `beforeinput` + `input` so future-proof when browsers drop the legacy API.
+- Customizable hotkey bindings. Popup adds a "Customize hotkeys" section
+  with a click-to-capture input per binding and a reset button.
+- Toast notification on mode cycle or extension toggle via hotkey / badge
+  click. Styled in `src/content/badge.css`.
+- Preview-before-send panel now renders a visual diff (green spans for
+  what Caveman adds, plain for the user's original text). A collapsible
+  "Edit before send" textarea still allows full edits.
+- Session stats counter alongside lifetime stats. Popup adds Lifetime /
+  Session scope toggle in the Token Estimate card. Session counters reset
+  at browser/extension startup via `chrome.runtime.onStartup`.
+- "How is this estimated?" methodology note in the popup so the numbers
+  do not pretend to be tokenizer-exact.
+- Per-mode tooltips on the mode picker (hover for one-line description),
+  including a description of Wenyan / 文言文 for first-time users.
+- ESLint config (`.eslintrc.json`) and `npm run lint:eslint`. Lint step
+  skips gracefully when dev-deps are not installed via
+  `scripts/run-eslint.js`.
+- Playwright e2e scaffold: `playwright.config.js`,
+  `tests/e2e/inject.spec.js`, `tests/e2e/fixtures/mock-prompt-page.html`,
+  and `npm run test:e2e` (also skips gracefully when dev-deps absent).
+- Unit-test coverage for the marker-scan fix (marker beyond legacy 50k cap
+  in both head and tail) and the defaults shape (sessionStats, hotkey
+  bindings).
+
+### Changed
+- Wenyan mode now compresses in the user's own language instead of
+  switching the reply to Classical Chinese. Prompt explicitly tells the
+  model: keep the input language, apply only the structural compression
+  style (drop articles/connectors, omit implied subjects, verbs before
+  objects, no filler). Tooltip and marker regex updated.
+- `hasMarker` now scans head + tail of the input instead of a single
+  leading 50k window. Fixes a regression where a marker pasted near the
+  end of a very long prompt was not detected (append placement could
+  double-inject).
+- Site adapter `findEditor` calls are now wrapped with the viewport
+  fallback automatically via `withHeuristic`. Adapter selectors stay
+  authoritative; heuristic only fires when they return nothing.
+- Service worker `onInstalled` now seeds `hotkeyBindings` and resets
+  `sessionStats` on install / update; `onStartup` resets session counters
+  on browser launch.
+- `npm run lint` now runs syntax check (renamed to `npm run syntax`)
+  followed by ESLint. The original syntax-only step is still available
+  on its own as `npm run syntax`.
+
 ### Added
 - Token estimate card in the popup with prompts enhanced, estimated saved
   output tokens, instruction tokens added, and estimated net tokens saved.
@@ -87,4 +143,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README, MIT LICENSE, placeholder dark-stone PNG icon set.
 
 [Unreleased]: ./CHANGELOG.md
+[0.3.0]: ./CHANGELOG.md#030---2026-05-21
 [0.1.0]: ./CHANGELOG.md#010---2026-04-25

@@ -6,6 +6,10 @@
     promptPlacement: "prepend", // "prepend" | "append"
     previewBeforeSend: false,
     hotkeys: true,
+    hotkeyBindings: {
+      cycle: { ctrl: true, shift: true, alt: false, meta: false, key: "m" },
+      toggle: { ctrl: true, shift: true, alt: false, meta: false, key: "e" }
+    },
     showBadge: true,
     visibleInjection: true,
     uiLanguage: "en",
@@ -31,6 +35,13 @@
       poe: ""
     },
     stats: {
+      promptsEnhanced: 0,
+      instructionTokens: 0,
+      userPromptTokens: 0,
+      estSavedOutputTokens: 0,
+      estNetSavedTokens: 0
+    },
+    sessionStats: {
       promptsEnhanced: 0,
       instructionTokens: 0,
       userPromptTokens: 0,

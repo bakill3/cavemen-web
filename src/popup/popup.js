@@ -6,6 +6,7 @@
 
   var state = null;
   var customSite = "chatgpt";
+  var statsScope = "lifetime"; // "lifetime" | "session"
   var siteNames = {
     chatgpt: "ChatGPT",
     claude: "Claude",
@@ -56,7 +57,16 @@
       examplesTitle: "Before / after",
       exNormal: "Normal",
       exCaveman: "Caveman",
-      footer: "Local only. No tracking. No chat storage."
+      footer: "Local only. No tracking. No chat storage.",
+      scopeLifetime: "Lifetime",
+      scopeSession: "Session",
+      howEstimated: "How is this estimated?",
+      methodologyBody: "Local heuristic. Input tokens ≈ words + punctuation + CJK chars. Saving rates per mode: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Real tokenizers (GPT, Claude) differ. Treat numbers as direction, not truth.",
+      modeHint: "Hover a mode for a one-line description.",
+      hotkeyCustomize: "Customize hotkeys",
+      hotkeyCycle: "Cycle mode",
+      hotkeyToggle: "Toggle on/off",
+      hotkeyCaptureHelp: "Click an input, then press the combo (modifiers + key). Esc cancels."
     },
     pt: {
       tagline: "Faz a IA responder mais curto.",
@@ -96,7 +106,16 @@
       examplesTitle: "Antes / depois",
       exNormal: "Normal",
       exCaveman: "Caveman",
-      footer: "Tudo local. Sem tracking. Sem salvar chat."
+      footer: "Tudo local. Sem tracking. Sem salvar chat.",
+      scopeLifetime: "Total",
+      scopeSession: "Sessão",
+      howEstimated: "Como é estimado?",
+      methodologyBody: "Heurística local. Tokens de entrada ≈ palavras + pontuação + CJK. Taxas por modo: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Tokenizadores reais (GPT, Claude) variam. Use os números como direção, não verdade absoluta.",
+      modeHint: "Passe o mouse num modo para uma descrição curta.",
+      hotkeyCustomize: "Customizar atalhos",
+      hotkeyCycle: "Trocar modo",
+      hotkeyToggle: "Liga/desliga",
+      hotkeyCaptureHelp: "Clique no campo e pressione a combinação. Esc cancela."
     },
     zh: {
       tagline: "让 AI 回答更短。",
@@ -136,7 +155,16 @@
       examplesTitle: "前 / 后",
       exNormal: "普通",
       exCaveman: "Caveman",
-      footer: "本地运行。无跟踪。不保存聊天。"
+      footer: "本地运行。无跟踪。不保存聊天。",
+      scopeLifetime: "总计",
+      scopeSession: "本次",
+      howEstimated: "如何估算？",
+      methodologyBody: "本地启发式估算。输入 token ≈ 单词 + 标点 + CJK 字符。各模式节省率：Lite 20%、Full 40%、Ultra 60%、Wenyan 65%。真实 GPT/Claude 分词器与此不同。数值仅供参考方向。",
+      modeHint: "悬停在模式上查看说明。",
+      hotkeyCustomize: "自定义快捷键",
+      hotkeyCycle: "切换模式",
+      hotkeyToggle: "开/关",
+      hotkeyCaptureHelp: "点击输入框，按下组合键。Esc 取消。"
     },
     ja: {
       tagline: "AI の返事を短くする。",
@@ -176,7 +204,16 @@
       examplesTitle: "ビフォー / アフター",
       exNormal: "普通",
       exCaveman: "Caveman",
-      footer: "ローカルのみ。追跡なし。チャット保存なし。"
+      footer: "ローカルのみ。追跡なし。チャット保存なし。",
+      scopeLifetime: "累計",
+      scopeSession: "セッション",
+      howEstimated: "推定方法は？",
+      methodologyBody: "ローカル概算。入力トークン ≈ 単語 + 句読点 + CJK 文字。節約率：Lite 20%、Full 40%、Ultra 60%、Wenyan 65%。実際の GPT/Claude のトークナイザとは異なります。数値は目安です。",
+      modeHint: "モードにマウスを乗せると説明が出ます。",
+      hotkeyCustomize: "ショートカットを変更",
+      hotkeyCycle: "モード切替",
+      hotkeyToggle: "オン / オフ",
+      hotkeyCaptureHelp: "入力欄をクリックしてキー組み合わせを押す。Esc で取消。"
     }
   };
 
@@ -186,7 +223,20 @@
     merged.sites = Object.assign({}, d.sites, (obj && obj.sites) || {});
     merged.customPrompts = Object.assign({}, d.customPrompts, (obj && obj.customPrompts) || {});
     merged.stats = Object.assign({}, d.stats, (obj && obj.stats) || {});
+    merged.sessionStats = Object.assign({}, d.sessionStats, (obj && obj.sessionStats) || {});
+    merged.hotkeyBindings = Object.assign({}, d.hotkeyBindings, (obj && obj.hotkeyBindings) || {});
     return merged;
+  }
+
+  function formatBinding(b) {
+    if (!b || !b.key) return "(unset)";
+    var parts = [];
+    if (b.ctrl) parts.push("Ctrl");
+    if (b.shift) parts.push("Shift");
+    if (b.alt) parts.push("Alt");
+    if (b.meta) parts.push("Meta");
+    parts.push(String(b.key).length === 1 ? String(b.key).toUpperCase() : String(b.key));
+    return parts.join("+");
   }
 
   async function save(patch) {
@@ -213,6 +263,22 @@
     renderCustomPrompt();
     renderPreview();
     renderStats();
+    renderHotkeys();
+    renderScopeButtons();
+  }
+
+  function renderHotkeys() {
+    var bindings = state.hotkeyBindings || ns.defaults.hotkeyBindings;
+    $$('input[data-hotkey]').forEach(function (input) {
+      var key = input.getAttribute("data-hotkey");
+      input.value = formatBinding(bindings[key]);
+    });
+  }
+
+  function renderScopeButtons() {
+    $$('.scope-btn').forEach(function (b) {
+      b.classList.toggle("active", b.dataset.scope === statsScope);
+    });
   }
 
   function renderStatusPill() {
@@ -256,7 +322,7 @@
   }
 
   function renderStats() {
-    var s = state.stats || {};
+    var s = (statsScope === "session" ? state.sessionStats : state.stats) || {};
     $("#stat-prompts").textContent = s.promptsEnhanced || 0;
     $("#stat-instr").textContent = s.instructionTokens || 0;
     $("#stat-saved").textContent = s.estSavedOutputTokens || 0;
@@ -329,8 +395,59 @@
         estSavedOutputTokens: 0,
         estNetSavedTokens: 0
       };
-      state.stats = fresh;
-      save({ stats: fresh }).then(renderStats);
+      if (statsScope === "session") {
+        state.sessionStats = fresh;
+        save({ sessionStats: fresh }).then(renderStats);
+      } else {
+        var freshSession = Object.assign({}, fresh);
+        state.stats = fresh;
+        state.sessionStats = freshSession;
+        save({ stats: fresh, sessionStats: freshSession }).then(renderStats);
+      }
+    });
+
+    $$('.scope-btn').forEach(function (b) {
+      b.addEventListener("click", function () {
+        statsScope = b.dataset.scope;
+        renderScopeButtons();
+        renderStats();
+      });
+    });
+
+    $$('input[data-hotkey]').forEach(function (input) {
+      var name = input.getAttribute("data-hotkey");
+      input.addEventListener("keydown", function (e) {
+        e.preventDefault();
+        if (e.key === "Escape") { input.blur(); return; }
+        if (e.key === "Tab") return;
+        if (["Control", "Shift", "Alt", "Meta"].indexOf(e.key) !== -1) return;
+        var binding = {
+          ctrl: !!e.ctrlKey,
+          shift: !!e.shiftKey,
+          alt: !!e.altKey,
+          meta: !!e.metaKey,
+          key: String(e.key).toLowerCase()
+        };
+        if (!binding.ctrl && !binding.alt && !binding.meta) {
+          // Require at least one non-shift modifier to avoid swallowing normal typing.
+          return;
+        }
+        var bindings = Object.assign({}, state.hotkeyBindings || ns.defaults.hotkeyBindings);
+        bindings[name] = binding;
+        state.hotkeyBindings = bindings;
+        save({ hotkeyBindings: bindings }).then(renderHotkeys);
+        input.blur();
+      });
+    });
+
+    $$('[data-hotkey-reset]').forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-hotkey-reset");
+        var bindings = Object.assign({}, state.hotkeyBindings || {});
+        bindings[name] = Object.assign({}, ns.defaults.hotkeyBindings[name]);
+        state.hotkeyBindings = bindings;
+        save({ hotkeyBindings: bindings }).then(renderHotkeys);
+      });
     });
   }
 
@@ -341,6 +458,8 @@
     if (!state.sites) state.sites = ns.defaults.sites;
     if (!state.customPrompts) state.customPrompts = ns.defaults.customPrompts;
     if (!state.stats) state.stats = ns.defaults.stats;
+    if (!state.sessionStats) state.sessionStats = ns.defaults.sessionStats;
+    if (!state.hotkeyBindings) state.hotkeyBindings = ns.defaults.hotkeyBindings;
     render();
   });
 

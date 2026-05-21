@@ -15,9 +15,12 @@
       "commands, paths, URLs, names, numbers, errors, and API names exactly. " +
       "Compact bullets. Important warnings stay.",
     wenyan:
-      "文言文 mode. Extremely concise. Classical terse style where appropriate. " +
+      "Wenyan compression mode. Answer in the SAME LANGUAGE as the user's input. " +
+      "Do NOT switch to Chinese or any other language. Apply only the classical-terse " +
+      "structural style: maximum compression, drop articles and connectors, omit subjects " +
+      "when implied, verbs before objects, no filler, no hedging, no pleasantries. " +
       "Preserve code, commands, paths, URLs, names, numbers, errors, and technical terms " +
-      "exactly. Technical accuracy first. No filler."
+      "exactly. Technical accuracy first."
   };
 
   var MARKER_RE = new RegExp(
@@ -26,7 +29,8 @@
       "CAVEMAN MODE\\.",
       "CAVEMAN ULTRA\\.",
       "Reply concise\\. Remove filler and pleasantries",
-      "文言文 mode\\."
+      "Wenyan compression mode\\.",
+      "文言文 mode\\." // legacy opener, kept so old pasted prompts still self-detect
     ].join("|"),
     "i"
   );
@@ -54,11 +58,17 @@
     return marker + " " + instr + "\n\n---\n" + safe;
   }
 
+  // Marker lives at the start (prepend) or end (append) of the prompt.
+  // Scan both ends so pasting a long body that already contains the marker
+  // beyond a fixed cap still gets detected.
+  var SCAN_WINDOW = 4000;
   function hasMarker(text) {
     if (!text) return false;
     var s = String(text);
-    if (s.length > MAX_INPUT_CHARS) s = s.slice(0, MAX_INPUT_CHARS);
-    return MARKER_RE.test(s);
+    if (s.length <= SCAN_WINDOW * 2) return MARKER_RE.test(s);
+    var head = s.slice(0, SCAN_WINDOW);
+    var tail = s.slice(-SCAN_WINDOW);
+    return MARKER_RE.test(head) || MARKER_RE.test(tail);
   }
 
   globalThis.CavemanWeb = globalThis.CavemanWeb || {};

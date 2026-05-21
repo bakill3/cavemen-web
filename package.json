@@ -1,13 +1,20 @@
 {
   "name": "caveman-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Browser extension that asks AI chat sites to respond in terse Caveman-style prose.",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "lint": "node --check src/background/service-worker.js && node --check src/content/content-script.js && node --check src/content/site-adapters.js && node --check src/content/dom-utils.js && node --check src/content/badge.js && node --check src/popup/popup.js && node --check src/shared/browser-polyfill.js && node --check src/shared/defaults.js && node --check src/shared/prompt-builder.js && node --check src/shared/storage.js && node --check src/shared/token-estimator.js",
+    "syntax": "node --check src/background/service-worker.js && node --check src/content/content-script.js && node --check src/content/site-adapters.js && node --check src/content/dom-utils.js && node --check src/content/badge.js && node --check src/popup/popup.js && node --check src/shared/browser-polyfill.js && node --check src/shared/defaults.js && node --check src/shared/prompt-builder.js && node --check src/shared/storage.js && node --check src/shared/token-estimator.js",
+    "lint": "npm run syntax && npm run lint:eslint",
+    "lint:eslint": "node scripts/run-eslint.js",
     "test": "node scripts/run-tests.js",
+    "test:e2e": "node scripts/run-playwright.js",
     "check": "npm run lint && npm test",
     "icons": "python3 scripts/make-icons.py"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "@playwright/test": "^1.45.0"
   }
 }

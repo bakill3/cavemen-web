@@ -1,0 +1,42 @@
+{
+  "root": true,
+  "env": {
+    "browser": true,
+    "es2020": true,
+    "webextensions": true,
+    "node": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2020,
+    "sourceType": "script"
+  },
+  "globals": {
+    "globalThis": "readonly",
+    "browser": "readonly",
+    "chrome": "readonly"
+  },
+  "rules": {
+    "eqeqeq": ["error", "smart"],
+    "no-var": "off",
+    "prefer-const": "off",
+    "no-unused-vars": ["warn", { "args": "none", "varsIgnorePattern": "^_" }],
+    "no-undef": "error",
+    "no-implicit-globals": "off",
+    "no-redeclare": "error",
+    "no-shadow": "warn",
+    "no-multi-spaces": "warn",
+    "no-trailing-spaces": "warn",
+    "no-console": "off",
+    "semi": ["error", "always"],
+    "quotes": "off",
+    "curly": ["warn", "multi-line"]
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**/*.js"],
+      "parserOptions": { "sourceType": "script" },
+      "env": { "node": true, "browser": false }
+    }
+  ],
+  "ignorePatterns": ["node_modules/", "tests/e2e/.playwright/", "*.original.md"]
+}
