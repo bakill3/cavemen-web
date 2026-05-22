@@ -1,8 +1,8 @@
 # Caveman Web
 
-Cavemen Web makes AI chat sites answer shorter. It adds a local instruction
-before your message so ChatGPT, Claude, Gemini, DeepSeek, and other
-supported sites cut filler and keep substance.
+Caveman Web asks supported AI chat sites to answer in shorter, more direct
+prose. It adds a local instruction before your message so the site cuts
+filler and keeps substance.
 
 [Visit/Install Chrome Extension](https://chromewebstore.google.com/detail/caveman-web/dgbfdhhijdadedocefkaogeobgmgdhaf?authuser=0&hl=en) 
 
@@ -37,9 +37,9 @@ No backend. No analytics. No chat storage.
 ## Why it exists
 
 The reference Caveman idea (developer tool by JuliusBrussee) is great for
-people working in code. Most users live in the chat box on chatgpt.com,
-claude.ai, gemini.google.com, and similar sites. Caveman Web brings the
-"fewer words, same substance" idea to those websites.
+people working in code. Most users live in the chat box of a web-based AI
+assistant. Caveman Web brings the "fewer words, same substance" idea to
+those websites. See the Supported sites section below for the current list.
 
 ## Modes
 

@@ -3,7 +3,7 @@
   "name": "Caveman Web",
   "short_name": "Caveman",
   "version": "0.3.0",
-  "description": "Ask AI chat sites to respond in terse Caveman-style prose. Local only.",
+  "description": "Ask supported AI chat sites to answer in shorter, more direct prose.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://chatgpt.com/*",

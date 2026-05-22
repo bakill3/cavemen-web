@@ -8,50 +8,56 @@ Honest marketing language only. No guarantees about token savings.
 ## Chrome Web Store
 
 ### Short description (132 char max)
-> Make AI chat sites answer shorter. Adds a local Caveman instruction before your message. No tracking, no chat storage.
+> Ask supported AI chat sites to answer in shorter, more direct prose.
 
 ### Detailed description
 
-> **Tired of AI models burying the answer in fluff? Caveman Web asks them
-> to talk like a smart caveman.**
+> Ask supported AI chat sites to respond in terse Caveman-style prose. Local only.
 >
-> When you press Enter or click send, Caveman Web adds a short instruction
-> to your prompt, locally. For example: *"Terse direct prose. No filler.
-> Keep technical accuracy."* That is it. The model decides how to answer.
+> Tired of AI models burying the answer in fluff? Caveman Web helps you ask for
+> shorter, more direct replies by adding a small instruction to your prompt
+> before it is sent.
 >
-> **Four modes:**
-> - **Lite** for a gentle nudge toward concise answers.
-> - **Full** for the classic Caveman: terse, accurate, no filler.
-> - **Ultra** for telegraphic bullets.
-> - **Wenyan / 文言文** for fans of classical Chinese terseness.
+> When you press Enter or click send on a supported AI chat site, Caveman Web
+> prepends an instruction such as:
+> *"Use terse direct prose. No filler. Keep full technical accuracy."*
 >
-> **Honest about what this is:**
-> - It is a prompt helper, not a magic compressor.
-> - It does not guarantee token savings. The model may still ramble.
-> - It does not intercept network traffic, edit responses, or reduce
->   your bill automatically.
+> That is all it does. The model still decides how to respond.
 >
-> **Controls:**
-> - Per-site on/off and per-site custom prompts.
-> - Put the instruction before or after your prompt.
-> - Optional editable preview before sending: original, enhanced, cancel.
-> - Hotkeys for mode cycling and quick on/off.
-> - Local-only token estimate card with a clear "estimates only" note.
+> **Modes:**
+> - **Lite:** gentle nudge toward concise answers.
+> - **Full:** classic Caveman mode — terse, accurate, no filler.
+> - **Ultra:** maximum compression, bullets only.
+> - **Wenyan / 文言文:** experimental classical-Chinese-flavoured terseness.
 >
-> **Privacy you can audit:**
-> - No backend. No network requests.
-> - No analytics, no telemetry, no third-party SDKs.
-> - Your prompt text is read just long enough to add the instruction,
->   then dropped. Nothing is stored except a few integer counters.
-> - Open source under MIT. Read every line.
+> **Caveman Web is honest about its limits:**
+> - It is not a magic compressor.
+> - It does not guarantee token savings.
+> - It does not modify model output after the fact.
+> - It does not intercept network traffic.
+> - It does not reduce your bill automatically.
 >
-> **Supported sites:** chatgpt.com, chat.openai.com, claude.ai,
-> gemini.google.com, chat.deepseek.com, chat.mistral.ai,
-> lechat.mistral.ai, chat.qwen.ai, perplexity.ai, and poe.com.
+> **Privacy:**
+> - No backend.
+> - No analytics.
+> - No telemetry.
+> - No third-party scripts.
+> - No chat storage.
+> - No network requests from the extension.
 >
-> Inspired by JuliusBrussee/caveman, the developer-tool version of the
-> idea. This extension brings the same "fewer words, same substance"
-> concept to regular AI chat websites.
+> Your prompt text is read only long enough to add the selected Caveman
+> instruction before sending. Settings and numeric usage counters stay locally
+> in your browser.
+>
+> **Supported sites:**
+> - ChatGPT: chatgpt.com, chat.openai.com
+> - Claude: claude.ai
+> - Gemini: gemini.google.com
+> - DeepSeek: chat.deepseek.com
+> - Mistral: chat.mistral.ai, lechat.mistral.ai
+> - Qwen: chat.qwen.ai
+> - Perplexity: perplexity.ai
+> - Poe: poe.com
 
 ### Category recommendation
 - **Primary:** Productivity
@@ -62,17 +68,13 @@ Honest marketing language only. No guarantees about token savings.
 | Permission | Justification |
 |---|---|
 | `storage` | Saves your on/off toggle, mode choice, per-site preferences, optional custom prompts, and numeric usage counters locally. |
-| Host: `chatgpt.com`, `chat.openai.com` | Lets the content script add the Caveman instruction to your message on ChatGPT before it is sent. |
-| Host: `claude.ai` | Lets the content script add the Caveman instruction on Claude before it is sent. |
-| Host: `gemini.google.com` | Lets the content script add the Caveman instruction on Gemini before it is sent. |
-| Host: `chat.deepseek.com` | Lets the content script add the Caveman instruction on DeepSeek before it is sent. |
-| Host: Mistral, Qwen, Perplexity, Poe | Lets the content script add the Caveman instruction on those supported chat sites before the message is sent. |
+| Host permissions on the supported chat sites | Lets the content script add the selected instruction to your message on each supported site before it is sent. |
 
 ### Screenshot captions (5)
 
 1. **The popup.** On/off, modes, per-site toggles, custom prompts, and local-only stats.
 2. **Caveman ON.** A small badge shows the active mode in the corner of supported chat sites.
-3. **Before and after.** A normal ChatGPT prompt vs. one prefixed with the Caveman Full instruction.
+3. **Before and after.** A normal prompt vs. one prefixed with the Caveman Full instruction.
 4. **Estimates, not promises.** Local token estimate card with a clear "estimates only" disclaimer.
 5. **Local-only privacy.** DevTools Network panel showing zero outgoing requests from the extension.
 
@@ -81,25 +83,23 @@ Honest marketing language only. No guarantees about token savings.
 ## Firefox Add-ons (AMO)
 
 ### Summary (250 char max for AMO)
-> Make AI chat sites answer shorter. Pick a mode, add per-site custom prompts, preview before sending, and keep everything local. No tracking, no chat storage, no backend.
+> Ask supported AI chat sites to answer in shorter, more direct prose. Pick a mode, add per-site custom prompts, preview before sending, and keep everything local. No tracking, no chat storage, no backend.
 
 ### Detailed description (use the Chrome detailed description above; AMO accepts longer text)
 
 ### Category recommendation
 - **Primary:** Other / Productivity
-- **Tags:** chatgpt, claude, gemini, deepseek, ai, prompt, productivity, privacy
+- **Tags:** ai, prompt, productivity, privacy, terse
 
 ### Permission justifications
 
 Same as the Chrome table above. AMO reviewers usually want one paragraph per
-host permission. Expand each row into a sentence:
+host permission. Use this template per host:
 
-> **Host permission `chatgpt.com`** is required so the content script can
-> run on the ChatGPT site, read the message you are about to send from the
-> input box, add the Caveman instruction, and trigger the site's own send
-> button. The script does not read chat history or any other DOM region.
-
-Repeat for the other hosts.
+> The content script runs on the supported chat site so it can read the
+> message you are about to send from the input box, add the selected Caveman
+> instruction, and trigger the site's own send button. The script does not
+> read chat history or any other DOM region.
 
 ### Privacy summary (AMO has a dedicated field)
 
