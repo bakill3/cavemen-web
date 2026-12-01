@@ -1,182 +1,311 @@
+/* On-page UI for Caveman Web. Every selector is namespaced with
+   #caveman-web-* or .caveman-web-* so host pages are never restyled.
+   Frosted glass surfaces that follow the system light/dark preference. */
+
+#caveman-web-badge,
+#caveman-web-preview,
+#caveman-web-toast,
+.caveman-web-flash {
+  --cw-glass: rgba(255, 255, 255, 0.78);
+  --cw-solid: #ffffff;
+  --cw-sunken: #f4f4f3;
+  --cw-text: #0b0b0c;
+  --cw-text-2: #3f3f46;
+  --cw-muted: #71717a;
+  --cw-line: rgba(9, 9, 11, 0.09);
+  --cw-line-2: rgba(9, 9, 11, 0.16);
+  --cw-accent: #e8890c;
+  --cw-accent-soft: rgba(232, 137, 12, 0.14);
+  --cw-add: #15803d;
+  --cw-add-bg: rgba(22, 163, 74, 0.1);
+  --cw-shadow: 0 0 0 1px var(--cw-line), 0 10px 30px -8px rgba(9, 9, 11, 0.2);
+  --cw-font: "Inter", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --cw-mono: "Geist Mono", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  #caveman-web-badge,
+  #caveman-web-preview,
+  #caveman-web-toast,
+  .caveman-web-flash {
+    --cw-glass: rgba(24, 24, 27, 0.72);
+    --cw-solid: #111113;
+    --cw-sunken: #09090b;
+    --cw-text: #fafafa;
+    --cw-text-2: #d4d4d8;
+    --cw-muted: #a1a1aa;
+    --cw-line: rgba(255, 255, 255, 0.08);
+    --cw-line-2: rgba(255, 255, 255, 0.15);
+    --cw-accent: #fbbf24;
+    --cw-accent-soft: rgba(251, 191, 36, 0.14);
+    --cw-add: #4ade80;
+    --cw-add-bg: rgba(74, 222, 128, 0.1);
+    --cw-shadow: 0 0 0 1px var(--cw-line), 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -10px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* ---------- Badge ---------- */
+
 #caveman-web-badge {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 2147483647;
-  background: linear-gradient(180deg, #3a342c 0%, #2a2520 100%);
-  color: #f3e8d8;
-  font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0.08em;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid #5a4a36;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  user-select: none;
+  z-index: 2147483646;
   display: flex;
   align-items: center;
-  pointer-events: auto;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--cw-glass);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: var(--cw-shadow);
+  color: var(--cw-text);
+  font: 600 11.5px/1 var(--cw-font);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.2s ease;
 }
-#caveman-web-badge:hover { filter: brightness(1.15); }
-#caveman-web-badge:focus-visible {
-  outline: 2px solid #c89a4a;
-  outline-offset: 2px;
+#caveman-web-badge:hover { transform: translateY(-1px) scale(1.02); }
+#caveman-web-badge:active { transform: scale(0.98); }
+#caveman-web-badge:focus-visible { outline: 2px solid var(--cw-accent); outline-offset: 3px; }
+
+.caveman-web-badge-label::before {
+  content: "Caveman · ";
+  color: var(--cw-muted);
+  font-weight: 500;
 }
+
+.caveman-web-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cw-accent);
+  box-shadow: 0 0 0 3px var(--cw-accent-soft), 0 0 10px var(--cw-accent);
+}
+#caveman-web-badge.is-off { opacity: 0.6; }
+#caveman-web-badge.is-off .caveman-web-badge-dot { background: var(--cw-muted); box-shadow: none; }
+
+#caveman-web-badge.pulse { animation: cw-pulse 0.7s ease-out; }
+@keyframes cw-pulse {
+  0%   { box-shadow: var(--cw-shadow), 0 0 0 0 var(--cw-accent-soft); }
+  100% { box-shadow: var(--cw-shadow), 0 0 0 14px transparent; }
+}
+
+.caveman-web-flash {
+  position: fixed;
+  right: 20px;
+  bottom: 54px;
+  z-index: 2147483646;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--cw-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--cw-shadow);
+  color: var(--cw-add);
+  font: 600 11px/1.3 var(--cw-mono);
+  pointer-events: none;
+  animation: cw-rise 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes cw-rise {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.92); filter: blur(3px); }
+  18%  { opacity: 1; transform: none; filter: none; }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-18px); }
+}
+
+/* ---------- Preview dialog ---------- */
 
 #caveman-web-preview {
   position: fixed;
   right: 16px;
-  bottom: 58px;
+  bottom: 56px;
   z-index: 2147483647;
-  width: min(520px, calc(100vw - 32px));
-  background: #201c17;
-  color: #f3e8d8;
-  border: 1px solid #5a4a36;
-  border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-  padding: 10px;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 88px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--cw-glass);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--cw-shadow);
+  color: var(--cw-text);
+  font: 13px/1.5 var(--cw-font);
+  animation: cw-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  transform-origin: bottom right;
+}
+@keyframes cw-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
 }
 
-.caveman-web-preview-head,
-.caveman-web-preview-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
+#caveman-web-preview * { box-sizing: border-box; }
 
-.caveman-web-preview-head {
-  margin-bottom: 8px;
-}
+.caveman-web-preview-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.caveman-web-preview-head strong { font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
 
 .caveman-web-preview-mode {
-  flex: 1;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: #c89a4a;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cw-accent-soft);
+  color: var(--cw-accent);
+  font: 600 10.5px/1.6 var(--cw-font);
+  letter-spacing: 0.02em;
 }
+
+.caveman-web-preview-est {
+  flex: 1;
+  color: var(--cw-muted);
+  font: 500 11px/1.3 var(--cw-mono);
+}
+
+#caveman-web-preview .caveman-web-x {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--cw-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+#caveman-web-preview .caveman-web-x:hover { background: var(--cw-line); color: var(--cw-text); }
 
 .caveman-web-preview-label {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #a99e87;
-  margin: 8px 0 4px;
+  margin: 0 0 6px;
+  color: var(--cw-muted);
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
-.caveman-web-preview-original {
-  background: #120f0c;
-  color: #d8cfba;
-  border: 1px solid #3a3128;
-  border-radius: 6px;
-  padding: 8px;
-  max-height: 110px;
-  overflow: auto;
-  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
-  white-space: pre-wrap;
-}
-
+.caveman-web-preview-diff,
 #caveman-web-preview textarea {
   width: 100%;
-  min-height: 160px;
-  max-height: 40vh;
-  resize: vertical;
-  background: #120f0c;
-  color: #f3e8d8;
-  border: 1px solid #3a3128;
-  border-radius: 6px;
-  padding: 8px;
-  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-
-.caveman-web-preview-actions {
-  margin-top: 10px;
-  justify-content: flex-end;
-}
-
-#caveman-web-preview button {
-  background: #312a22;
-  color: #f3e8d8;
-  border: 1px solid #5a4a36;
-  border-radius: 6px;
-  padding: 6px 10px;
-  cursor: pointer;
-  font: inherit;
-}
-
-#caveman-web-preview button:hover {
-  filter: brightness(1.15);
-}
-
-#caveman-web-preview button.primary {
-  background: #8a6f3a;
-  border-color: #a78645;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cw-line);
+  background: var(--cw-sunken);
+  color: var(--cw-text-2);
+  font: 12px/1.65 var(--cw-mono);
 }
 
 .caveman-web-preview-diff {
-  background: #120f0c;
-  color: #d8cfba;
-  border: 1px solid #3a3128;
-  border-radius: 6px;
-  padding: 8px;
-  max-height: 180px;
+  max-height: 230px;
   overflow: auto;
-  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .caveman-web-diff-add {
-  background: rgba(140, 200, 110, 0.18);
-  color: #c8e6ad;
-  border-radius: 3px;
-  padding: 0 2px;
+  text-decoration: none;
+  color: var(--cw-add);
+  background: var(--cw-add-bg);
+  border-radius: 4px;
+  padding: 1px 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
+.caveman-web-diff-same { color: var(--cw-text); }
 
-.caveman-web-diff-same {
-  color: #ece4d3;
-}
-
-.caveman-web-preview-advanced {
-  margin-top: 8px;
-}
-
+.caveman-web-preview-advanced { margin-top: 10px; }
 .caveman-web-preview-advanced summary {
   cursor: pointer;
-  color: #a99e87;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  user-select: none;
+  color: var(--cw-muted);
+  font-size: 12px;
+  font-weight: 500;
   list-style: none;
+  user-select: none;
+}
+.caveman-web-preview-advanced summary:hover { color: var(--cw-text); }
+.caveman-web-preview-advanced summary::-webkit-details-marker { display: none; }
+.caveman-web-preview-advanced summary::after { content: " ↓"; font-size: 11px; }
+.caveman-web-preview-advanced[open] summary::after { content: " ↑"; }
+
+#caveman-web-preview textarea {
+  min-height: 150px;
+  max-height: 40vh;
+  margin-top: 8px;
+  resize: vertical;
+  outline: none;
+}
+#caveman-web-preview textarea:focus { border-color: var(--cw-accent); box-shadow: 0 0 0 3px var(--cw-accent-soft); }
+
+.caveman-web-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+.caveman-web-preview-hint {
+  flex: 1;
+  color: var(--cw-muted);
+  font: 500 11px/1.3 var(--cw-mono);
+  opacity: 0.8;
 }
 
-.caveman-web-preview-advanced summary::-webkit-details-marker { display: none; }
-.caveman-web-preview-advanced summary::before { content: "▸ "; color: #8a7e66; }
-.caveman-web-preview-advanced[open] summary::before { content: "▾ "; }
+#caveman-web-preview button {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--cw-line-2);
+  background: transparent;
+  color: var(--cw-text);
+  font: 550 12.5px/1 var(--cw-font);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+#caveman-web-preview button:hover { background: var(--cw-line); }
+#caveman-web-preview button:active { transform: scale(0.97); }
+#caveman-web-preview button:focus-visible { outline: 2px solid var(--cw-accent); outline-offset: 2px; }
+#caveman-web-preview button.primary {
+  border-color: transparent;
+  background: var(--cw-text);
+  color: var(--cw-solid);
+}
+#caveman-web-preview button.primary:hover { opacity: 0.88; background: var(--cw-text); }
+
+/* ---------- Toast ---------- */
 
 #caveman-web-toast {
   position: fixed;
   right: 16px;
-  bottom: 58px;
+  bottom: 56px;
   z-index: 2147483647;
-  background: #2a2218;
-  color: #f3e8d8;
-  border: 1px solid #8a6f3a;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0.06em;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--cw-glass);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: var(--cw-shadow);
+  color: var(--cw-text);
+  font: 600 12.5px/1 var(--cw-font);
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(6px) scale(0.96);
   pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
+#caveman-web-toast.visible { opacity: 1; transform: none; }
 
-#caveman-web-toast.visible {
-  opacity: 1;
-  transform: translateY(0);
+@media (prefers-reduced-motion: reduce) {
+  #caveman-web-badge,
+  #caveman-web-badge.pulse,
+  #caveman-web-preview,
+  #caveman-web-toast,
+  .caveman-web-flash {
+    animation: none !important;
+    transition: none !important;
+  }
 }
