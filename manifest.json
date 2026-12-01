@@ -4,7 +4,10 @@
   "short_name": "Caveman",
   "version": "0.3.0",
   "description": "Ask supported AI chat sites to answer in shorter, more direct prose.",
-  "permissions": ["storage"],
+  "homepage_url": "https://github.com/bakill3/cavemen-web",
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
@@ -54,16 +57,20 @@
       ],
       "js": [
         "src/shared/browser-polyfill.js",
+        "src/shared/sites.js",
         "src/shared/defaults.js",
         "src/shared/token-estimator.js",
         "src/shared/prompt-builder.js",
+        "src/shared/state.js",
         "src/shared/storage.js",
         "src/content/dom-utils.js",
         "src/content/site-adapters.js",
         "src/content/badge.js",
         "src/content/content-script.js"
       ],
-      "css": ["src/content/badge.css"],
+      "css": [
+        "src/content/badge.css"
+      ],
       "run_at": "document_idle",
       "all_frames": false
     }

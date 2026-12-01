@@ -1,23 +1,32 @@
 // Promise wrapper around browser.storage.local.
+// Every call resolves (never rejects) so an orphaned content script, after
+// the extension is reloaded, degrades quietly instead of throwing.
 (function () {
-  var api =
-    typeof globalThis.browser !== "undefined" && globalThis.browser.storage
+  function api() {
+    return typeof globalThis.browser !== "undefined" && globalThis.browser.storage
       ? globalThis.browser
       : globalThis.chrome;
+  }
 
   function get(keys) {
     return new Promise(function (resolve) {
-      api.storage.local.get(keys, function (items) {
-        resolve(items || {});
-      });
+      try {
+        api().storage.local.get(keys, function (items) {
+          resolve(items || {});
+        });
+      } catch (_) {
+        resolve({});
+      }
     });
   }
 
   function set(obj) {
     return new Promise(function (resolve) {
-      api.storage.local.set(obj, function () {
+      try {
+        api().storage.local.set(obj, function () { resolve(); });
+      } catch (_) {
         resolve();
-      });
+      }
     });
   }
 
@@ -26,9 +35,11 @@
   }
 
   function onChanged(cb) {
-    api.storage.onChanged.addListener(function (changes, area) {
-      if (area === "local") cb(changes);
-    });
+    try {
+      api().storage.onChanged.addListener(function (changes, area) {
+        if (area === "local") cb(changes);
+      });
+    } catch (_) { /* context gone */ }
   }
 
   globalThis.CavemanWeb = globalThis.CavemanWeb || {};
