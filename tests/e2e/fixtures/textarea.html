@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Mock chat (textarea)</title>
+  <style>
+    body { font: 14px system-ui; margin: 0; background: #111; color: #eee; min-height: 100vh; }
+    .chat-input-row { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 680px; display: flex; gap: 8px; }
+    textarea { flex: 1; min-height: 60px; padding: 12px; background: #222; color: #eee; border: 1px solid #444; border-radius: 12px; }
+    .send { width: 40px; height: 40px; background: #4d6bfe; border-radius: 50%; cursor: pointer; }
+    .decoy { position: fixed; top: 10px; right: 10px; padding: 6px; background: #333; }
+  </style>
+</head>
+<body>
+  <!-- Mirrors DeepSeek: a React-controlled textarea and an unlabeled
+       div[role=button] send control, plus an unrelated role=button elsewhere
+       on the page that must never be clicked. -->
+  <div class="decoy" role="button" id="decoy">Model picker</div>
+  <div class="chat-input-row">
+    <textarea id="chat-input" placeholder="Message DeepSeek"></textarea>
+    <div class="send" role="button" aria-disabled="true" id="send"></div>
+  </div>
+  <script>
+    var ta = document.getElementById("chat-input");
+    var send = document.getElementById("send");
+    window.__sent = [];
+    window.__decoyClicks = 0;
+    document.getElementById("decoy").addEventListener("click", function () { window.__decoyClicks++; });
+    ta.addEventListener("input", function () {
+      send.setAttribute("aria-disabled", ta.value.trim() ? "false" : "true");
+    });
+    send.addEventListener("click", function () {
+      if (send.getAttribute("aria-disabled") === "true") return;
+      window.__sent.push(ta.value);
+      ta.value = "";
+      send.setAttribute("aria-disabled", "true");
+    });
+    ta.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send.click();
+      }
+    });
+  </script>
+</body>
+</html>
