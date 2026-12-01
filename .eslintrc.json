@@ -2,12 +2,12 @@
   "root": true,
   "env": {
     "browser": true,
-    "es2020": true,
+    "es2022": true,
     "webextensions": true,
     "node": true
   },
   "parserOptions": {
-    "ecmaVersion": 2020,
+    "ecmaVersion": 2022,
     "sourceType": "script"
   },
   "globals": {
@@ -38,5 +38,5 @@
       "env": { "node": true, "browser": false }
     }
   ],
-  "ignorePatterns": ["node_modules/", "tests/e2e/.playwright/", "*.original.md"]
+  "ignorePatterns": ["node_modules/", "dist/", "test-results/", "playwright-report/"]
 }
