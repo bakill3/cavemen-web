@@ -11,6 +11,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **New visual design across every surface.** Neutral near-black / off-white
+  surfaces with hairline borders and a single amber accent, automatic light
+  and dark themes, a cairn logo mark, segmented mode switcher, smooth area
+  chart, and frosted-glass badge, toast and preview dialog on chat pages.
+- **Savings dashboard in the popup.** Animated estimated-tokens-saved hero
+  number, a 14-day bar chart, per-site prompt counts, a daily streak, and a
+  Lifetime / Session switch. Backed by new integer-only `history` (last 30
+  days, auto-pruned) and `siteStats` storage keys.
+- **Redesigned popup.** Big power switch, mode cards with intensity meters, a
+  live sample reply per mode with token estimates, site cards that mark the
+  active tab's site, collapsible settings groups.
+- **Welcome page** (`src/welcome/`), opened once on first install: animated
+  demo, side-by-side mode comparison wired to the real setting, site links,
+  privacy summary, shortcuts.
+- **Toolbar icon badge** showing the current mode (L / F / U / 文) or OFF.
+  Can be turned off in Settings → Display.
+- **Settings export / import** as JSON. Imports are validated key by key;
+  counters are never imported.
+- Preview dialog: Esc cancels, Ctrl/Cmd+Enter sends, focus is trapped in the
+  dialog and restored afterwards, and the header shows the instruction cost and
+  estimated reply saving.
+- Badge flashes the estimated saving after each send; clicking the badge
+  while Caveman is off turns it back on.
+- `src/shared/sites.js`: a single site registry feeding defaults, adapters,
+  popup and welcome page.
+- `src/shared/state.js`: pure, unit-tested helpers for settings merge, stats
+  records, history, streaks, import/export.
+- Declarative adapter API (`defineAdapter({ key, editor, send })`) and
+  `docs/ADDING_A_SITE.md`.
+- `npm run build`: zero-dependency packager writing Chrome and Firefox zips to
+  `dist/`. The Firefox manifest uses `background.scripts`.
+- Real end-to-end suite (22 tests): Playwright loads the unpacked extension and
+  serves local fixtures at the real chat-site URLs.
+- Unit suite on `node:test` (45 tests), including manifest/registry/adapter
+  drift checks and i18n key coverage.
+- GitHub Actions: CI (lint, unit on Node 20 and 22, e2e, package) and a tag-driven
+  release workflow that attaches the zips to a GitHub Release.
+- Community files: CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue forms
+  (including a "site stopped working" form), PR template, Dependabot.
+- Animated README art generated from the extension's own samples
+  (`scripts/make-readme-art.js`) and real UI screenshots
+  (`npm run screenshots`).
+
+### Changed
+- Stats are written by the service worker through a serialized queue instead
+  of read-modify-write from each tab, so concurrent tabs no longer lose counts.
+- After injecting, the content script waits up to 800 ms for the site's send
+  button to become enabled instead of trying once.
+- Send-button lookup searches outward from the editor (form, then up to six
+  ancestor levels) and ignores invisible matches.
+- Storage wrapper never throws, so a content script orphaned by an extension
+  reload goes quiet instead of erroring on every key press.
+- `npm run lint` now fails on warnings and also lints `tests/`.
+
+### Fixed
+- **Quick follow-up sends went out without the instruction.** A 250 ms
+  post-send guard let the next Enter (or a re-send right after cancelling the
+  preview) fall through to the site's own send. The guard now covers only the
+  extension's own synthetic click, and Enter during an in-flight send is held
+  instead of passed through.
+- **Badge re-render loop.** `badge.show()` rewrote the DOM on every call and
+  was called from a MutationObserver, so it re-rendered every animation frame
+  forever on every chat tab. It now only touches the DOM when something changed.
+- **Lint and e2e never ran.** `run-eslint.js` resolved a path blocked by
+  ESLint's `exports` map and always reported "not installed";
+  `playwright.config.js` had a top-level `return` that Playwright rejects.
+  Both "skip gracefully" wrappers hid the failures.
+- Firefox: the manifest only declared `background.service_worker`, which
+  Firefox MV3 does not support. The Firefox build now ships
+  `background.scripts`, and the worker loads without `importScripts`.
+- Hotkey handling is synchronous, so `preventDefault` always runs inside the
+  key event's dispatch.
+- The badge no longer communicates through `window` CustomEvents, which the
+  host page could dispatch to toggle Caveman off.
+- `withDefaults` no longer shares nested objects with the defaults, which
+  could leak mutations into later merges.
+
+### Removed
+- The "Visible injection" toggle. It was stored but never read. The key is
+  removed from storage on update.
+
 ## [0.3.0] - 2026-05-21
 
 ### Added

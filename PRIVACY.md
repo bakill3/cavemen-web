@@ -1,6 +1,6 @@
 # Privacy Policy - Caveman Web
 
-_Last updated: 2026-04-25_
+_Last updated: 2026-12-01_
 
 Caveman Web is a browser extension. It runs locally in your browser. This
 document explains, in plain language, exactly what it does and does not do
@@ -57,12 +57,16 @@ isolated to the extension and is removed when you uninstall it.
 | `previewBeforeSend` | boolean | Show the editable draft panel before sending |
 | `hotkeys` | boolean | Enable or disable keyboard shortcuts |
 | `showBadge` | boolean | Show the on-page indicator |
-| `visibleInjection` | boolean | UI preference. Hidden request editing is not used |
+| `toolbarBadge` | boolean | Show the current mode on the toolbar icon |
+| `hotkeyBindings` | object | Your keyboard shortcut choices |
 | `uiLanguage` | string | Popup language |
 | `debug` | boolean | Enables console logging in the page DevTools |
 | `sites` | object | Per-site enable flags |
 | `customPrompts` | object | Optional per-site instruction text you write |
 | `stats` | object | Five integer counters (see below) |
+| `sessionStats` | object | Same five counters since the browser started |
+| `history` | object | Per-day integers for the last 30 days (see below) |
+| `siteStats` | object | Per-site integers (see below) |
 
 ### Stats are integers only
 
@@ -78,6 +82,24 @@ stats: {
 
 These are running totals. They do not contain prompt text, response text,
 timestamps, hostnames, model names, IP addresses, or any user identifier.
+
+### Daily and per-site counters
+
+The popup's 14-day chart and per-site counts use two more integer-only maps:
+
+```text
+history:   { "2026-12-01": { prompts: <integer>, saved: <integer>, net: <integer> }, ... }
+siteStats: { "chatgpt":    { prompts: <integer>, net: <integer> }, ... }
+```
+
+`history` is keyed by your local calendar date and keeps only the last 30
+days; older days are deleted automatically. `siteStats` is keyed by one of
+the eight fixed site names (`chatgpt`, `claude`, …), never by URL. Neither
+contains any text you typed or received. **Reset** in the popup clears both.
+
+Counter updates are passed from the page to the extension's own background
+worker as a message containing these integers only. The message never leaves
+your browser.
 
 ## What is never stored
 
