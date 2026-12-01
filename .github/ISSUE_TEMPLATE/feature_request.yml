@@ -1,0 +1,20 @@
+name: Feature or new site
+description: Suggest a feature, a mode tweak, or a new chat site.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This works without network requests, analytics, or storing chat text.

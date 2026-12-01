@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Welcome to Caveman Web</title>
+  <link rel="icon" href="../../assets/icon32.png" />
+  <link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="grid"></div><div class="glow"></div></div>
+
+  <nav class="nav">
+    <a class="logo" href="#top">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="17.6" rx="7.2" ry="3.1"/><ellipse cx="11.4" cy="11.6" rx="5" ry="2.5"/><ellipse cx="12.3" cy="6.6" rx="3" ry="1.9"/></svg></span>
+      Caveman Web <span class="chip" id="ver"></span>
+    </a>
+    <div class="nav-links">
+      <a href="#modes">Modes</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/bakill3/cavemen-web" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <span class="badge"><span class="pulse"></span>Installed · runs entirely in your browser</span>
+    <h1>Fewer words.<br /><span class="grad">Same substance.</span></h1>
+    <p class="lede">
+      Caveman Web adds one short instruction to what you send on AI chat sites,
+      asking for terse, direct answers. Nothing leaves your browser, and you can
+      see exactly what it adds.
+    </p>
+    <div class="cta">
+      <a class="btn primary" id="try-link" href="https://chatgpt.com/" target="_blank" rel="noopener">Try it on ChatGPT <span aria-hidden="true">→</span></a>
+      <a class="btn ghost" href="#modes">Pick a mode</a>
+    </div>
+
+    <figure class="demo" aria-label="Demo: a long AI answer becomes a short one">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="url">chat · any supported site</span>
+          <span class="win-badge"><span class="dot"></span>Caveman · Full</span>
+        </div>
+        <div class="win-body">
+          <div class="msg you">
+            <span class="tag" id="demo-tag">[Caveman full]</span>
+            <span id="demo-q">Why does my React component keep re-rendering?</span>
+          </div>
+          <div class="msg ai">
+            <span class="who">Assistant</span>
+            <p class="long" id="demo-long"></p>
+            <p class="short" id="demo-short"></p>
+          </div>
+          <div class="meter-row">
+            <span>Reply length</span>
+            <div class="meter"><b id="demo-bar"></b></div>
+            <span class="mono" id="demo-count">0 tok</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </header>
+
+  <main>
+    <section class="bento">
+      <article class="tile">
+        <span class="step">01</span>
+        <h3>Type normally</h3>
+        <p>Open any supported chat site and write your message the way you always do.</p>
+      </article>
+      <article class="tile">
+        <span class="step">02</span>
+        <h3>Press Enter</h3>
+        <p>A one-line instruction is added before or after your text. Turn on preview to see a diff first.</p>
+      </article>
+      <article class="tile">
+        <span class="step">03</span>
+        <h3>Read less</h3>
+        <p>The model is asked to cut filler, hedging and pleasantries, and to keep code, numbers and errors exact.</p>
+      </article>
+    </section>
+
+    <section id="modes" class="modes-section">
+      <div class="section-head">
+        <span class="kicker">Modes</span>
+        <h2>Four intensities.</h2>
+        <p>Pick one now. Switch any time from the toolbar or with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd>.</p>
+      </div>
+      <div class="mode-tabs" role="radiogroup" aria-label="Mode">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <button type="button" role="radio" data-mode="lite">Lite</button>
+        <button type="button" role="radio" data-mode="full">Full</button>
+        <button type="button" role="radio" data-mode="ultra">Ultra</button>
+        <button type="button" role="radio" data-mode="wenyan">Wenyan</button>
+      </div>
+      <div class="compare">
+        <div class="pane">
+          <div class="pane-head"><span>Normal reply</span><span class="mono" id="cmp-normal-tok"></span></div>
+          <p id="cmp-normal"></p>
+        </div>
+        <div class="pane hot">
+          <div class="pane-head"><span id="cmp-mode-label">Full</span><span class="mono ok" id="cmp-mode-tok"></span></div>
+          <p id="cmp-mode"></p>
+        </div>
+      </div>
+      <details class="instr">
+        <summary>Show the exact instruction</summary>
+        <code id="cmp-instr"></code>
+      </details>
+      <p class="fineprint">Example replies are hand-written to illustrate each mode. Token counts use the extension's local estimator. The model decides how long it actually answers.</p>
+    </section>
+
+    <section class="sites-section">
+      <div class="section-head">
+        <span class="kicker">Works on</span>
+        <h2>Eight chat sites.</h2>
+        <p>Toggle each one from the popup.</p>
+      </div>
+      <div class="site-grid" id="site-grid"></div>
+    </section>
+
+    <section id="privacy" class="bento two">
+      <article class="tile big">
+        <span class="kicker">Privacy</span>
+        <h3>Nothing leaves your browser.</h3>
+        <ul class="checks">
+          <li><b>No network requests.</b> The extension never calls a server.</li>
+          <li><b>No chat storage.</b> Your text is read at send time, then dropped.</li>
+          <li><b>Counters only.</b> Numbers like "prompts enhanced" stay local.</li>
+          <li><b>Open source.</b> Every line is on GitHub, MIT licensed.</li>
+        </ul>
+      </article>
+      <article class="tile">
+        <span class="kicker">Shortcuts</span>
+        <h3>Keyboard first.</h3>
+        <dl class="keys">
+          <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd></dt><dd>Cycle mode</dd>
+          <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></dt><dd>On / off</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Cancel preview</dd>
+          <dt><kbd>Ctrl</kbd><kbd>Enter</kbd></dt><dd>Send from preview</dd>
+        </dl>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <span>Caveman Web · MIT</span>
+    <nav>
+      <a href="https://github.com/bakill3/cavemen-web" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/bakill3/cavemen-web/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://github.com/bakill3/cavemen-web/issues/new/choose" target="_blank" rel="noopener">Report a broken site</a>
+    </nav>
+  </footer>
+
+  <script src="../shared/browser-polyfill.js"></script>
+  <script src="../shared/sites.js"></script>
+  <script src="../shared/defaults.js"></script>
+  <script src="../shared/token-estimator.js"></script>
+  <script src="../shared/prompt-builder.js"></script>
+  <script src="../shared/state.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/samples.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

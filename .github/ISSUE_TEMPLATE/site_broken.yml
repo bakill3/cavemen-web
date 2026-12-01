@@ -1,0 +1,57 @@
+name: A site stopped working
+description: Caveman Web no longer adds the instruction on a supported site.
+title: "[site] <site name>: "
+labels: ["site-adapter", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Chat sites redesign their pages often, and that breaks the selectors in
+        `src/content/site-adapters.js`. These details usually make it a 5-minute fix.
+        **Please don't paste prompts or chat content.**
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [ChatGPT, Claude, Gemini, DeepSeek, Mistral, Qwen, Perplexity, Poe]
+    validations:
+      required: true
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What happens?
+      options:
+        - Nothing is added; the message sends normally
+        - The instruction is added but the message doesn't send
+        - The instruction is added twice
+        - The badge doesn't appear
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Firefox 133, Edge 131…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Caveman Web version
+      description: Shown next to the name in the popup header.
+      placeholder: v0.3.0
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: |
+        Turn on **Settings → Advanced → Debug logging** (or add `?caveman-debug=1`
+        to the URL), reload, try to send, and paste lines starting with `[Caveman Web]`.
+      render: text
+  - type: textarea
+    id: dom
+    attributes:
+      label: Editor / send button markup (optional, very helpful)
+      description: Right-click the input box → Inspect. Paste the opening tag of the editor and of the send button (tag, id, role, aria-label, data-testid).
+      render: html

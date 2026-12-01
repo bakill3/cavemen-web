@@ -1,5 +1,8 @@
-// Optional ESLint runner. Skips with a notice when eslint is not installed,
-// so contributors who only run `npm test` are not blocked.
+// Runs ESLint over src, scripts and tests.
+//
+// The old runner resolved "eslint/bin/eslint.js", which ESLint's "exports"
+// map blocks, so it always reported "not installed" and silently skipped
+// linting. Resolve the package root instead.
 "use strict";
 
 const path = require("path");
@@ -7,15 +10,14 @@ const { spawnSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..");
 
-let eslintBin;
+let bin;
 try {
-  // Resolve through require so we honor the lockfile.
-  eslintBin = require.resolve("eslint/bin/eslint.js", { paths: [root] });
+  bin = path.join(path.dirname(require.resolve("eslint/package.json", { paths: [root] })), "bin", "eslint.js");
 } catch (_) {
-  console.log("eslint not installed - skipping lint step. Run 'npm install' to enable it.");
-  process.exit(0);
+  console.error("eslint is not installed. Run: npm install");
+  process.exit(1);
 }
 
-const args = [eslintBin, "--ext", ".js", "src", "scripts"];
+const args = [bin, "--ext", ".js", "--max-warnings", "0", "src", "scripts", "tests", ...process.argv.slice(2)];
 const result = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
-process.exit(result.status || 0);
+process.exit(result.status == null ? 1 : result.status);

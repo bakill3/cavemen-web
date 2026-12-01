@@ -3,157 +3,199 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>Caveman Web</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header>
-    <div class="logo" aria-hidden="true">🪨</div>
-    <div>
-      <h1>Caveman Web</h1>
+  <header class="top">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="17.6" rx="7.2" ry="3.1"/><ellipse cx="11.4" cy="11.6" rx="5" ry="2.5"/><ellipse cx="12.3" cy="6.6" rx="3" ry="1.9"/></svg>
+    </span>
+    <div class="brand">
+      <h1>Caveman Web <span class="ver" id="version"></span></h1>
       <p class="sub" data-i18n="tagline">Make AI answer shorter.</p>
     </div>
-    <span class="status" id="status-pill" data-i18n="statusOff">Off</span>
+    <label class="power">
+      <span class="power-text" id="status-text">On</span>
+      <input type="checkbox" id="enabled" class="switch lg" data-i18n-aria="powerLabel" aria-label="Turn Caveman Web on or off" />
+    </label>
   </header>
 
-  <section class="card">
-    <label class="row toggle">
-      <span data-i18n="enable">Enable Caveman</span>
-      <input type="checkbox" id="enabled" />
-    </label>
-  </section>
-
-  <section class="card">
-    <h2 data-i18n="mode">Mode</h2>
-    <div class="modes">
-      <label title="Light touch. Drops filler but keeps natural grammar."><input type="radio" name="mode" value="lite" /><span>Lite</span></label>
-      <label title="Caveman default. Terse fragments, full technical accuracy."><input type="radio" name="mode" value="full" /><span>Full</span></label>
-      <label title="Maximum compression. Telegraphic. Drops articles."><input type="radio" name="mode" value="ultra" /><span>Ultra</span></label>
-      <label title="Compression in your own language using 文言文 structural style. Reply stays in the language you wrote in — does NOT switch to Chinese."><input type="radio" name="mode" value="wenyan" /><span>Wenyan 文言文</span></label>
-    </div>
-    <p class="muted" id="mode-preview"></p>
-    <p class="muted micro" id="mode-hint" data-i18n="modeHint">Hover a mode for a one-line description.</p>
-  </section>
-
-  <section class="card">
-    <h2>
-      <span data-i18n="tokens">Token estimate</span>
-      <span class="stats-scope">
-        <button type="button" class="scope-btn active" data-scope="lifetime" data-i18n="scopeLifetime">Lifetime</button>
-        <button type="button" class="scope-btn" data-scope="session" data-i18n="scopeSession">Session</button>
-      </span>
-      <button type="button" id="resetStats" class="link" data-i18n="reset">reset</button>
-    </h2>
-    <div class="stats">
-      <div><strong id="stat-prompts">0</strong><span data-i18n="statPrompts">prompts enhanced</span></div>
-      <div><strong id="stat-saved">0</strong><span data-i18n="statSaved">est. saved output tokens</span></div>
-      <div><strong id="stat-instr">0</strong><span data-i18n="statInstr">instruction tokens added</span></div>
-      <div><strong id="stat-net">0</strong><span data-i18n="statNet">est. net tokens saved</span></div>
-    </div>
-    <p class="muted" data-i18n="statsHelp">Estimates only. No chat text stored.</p>
-    <details class="methodology">
-      <summary data-i18n="howEstimated">How is this estimated?</summary>
-      <p class="muted micro" data-i18n="methodologyBody">Local heuristic. Input tokens ≈ words + punctuation + CJK chars. Saving rates per mode: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Real tokenizers (GPT, Claude) differ. Treat numbers as direction, not truth.</p>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2 data-i18n="sites">Sites</h2>
-    <label class="row toggle"><span>ChatGPT</span><input type="checkbox" data-site="chatgpt" /></label>
-    <label class="row toggle"><span>Claude</span><input type="checkbox" data-site="claude" /></label>
-    <label class="row toggle"><span>Gemini</span><input type="checkbox" data-site="gemini" /></label>
-    <label class="row toggle"><span>DeepSeek</span><input type="checkbox" data-site="deepseek" /></label>
-    <label class="row toggle"><span>Mistral</span><input type="checkbox" data-site="mistral" /></label>
-    <label class="row toggle"><span>Qwen</span><input type="checkbox" data-site="qwen" /></label>
-    <label class="row toggle"><span>Perplexity</span><input type="checkbox" data-site="perplexity" /></label>
-    <label class="row toggle"><span>Poe</span><input type="checkbox" data-site="poe" /></label>
-  </section>
-
-  <section class="card">
-    <h2 data-i18n="send">Send</h2>
-    <label class="row toggle"><span data-i18n="preview">Preview before send</span><input type="checkbox" id="previewBeforeSend" /></label>
-    <label class="row toggle"><span data-i18n="hotkeys">Hotkeys</span><input type="checkbox" id="hotkeys" /></label>
-    <div class="split">
-      <label>
-        <span data-i18n="placement">Instruction</span>
-        <select id="promptPlacement">
-          <option value="prepend" data-i18n="before">Before prompt</option>
-          <option value="append" data-i18n="after">After prompt</option>
-        </select>
-      </label>
-      <label>
-        <span data-i18n="language">UI</span>
-        <select id="uiLanguage">
-          <option value="en">English</option>
-          <option value="pt">Português</option>
-          <option value="zh">中文</option>
-          <option value="ja">日本語</option>
-        </select>
-      </label>
-    </div>
-    <p class="muted" data-i18n="hotkeyHelp">Ctrl+Shift+M cycles mode. Ctrl+Shift+E toggles the extension.</p>
-    <details class="advanced">
-      <summary data-i18n="hotkeyCustomize">Customize hotkeys</summary>
-      <div class="hotkey-row">
-        <span data-i18n="hotkeyCycle">Cycle mode</span>
-        <input type="text" class="hotkey-input" data-hotkey="cycle" readonly placeholder="press combo" />
-        <button type="button" class="link" data-hotkey-reset="cycle" data-i18n="reset">reset</button>
+  <main id="app">
+    <!-- Savings -->
+    <section class="card hero" aria-labelledby="hero-label">
+      <div class="row-between">
+        <span class="eyebrow" id="hero-label" data-i18n="heroLabel">est. tokens saved</span>
+        <div class="seg sm" role="tablist" aria-label="Stats scope">
+          <button type="button" role="tab" class="seg-btn active" data-scope="lifetime" data-i18n="scopeLifetime">Lifetime</button>
+          <button type="button" role="tab" class="seg-btn" data-scope="session" data-i18n="scopeSession">Session</button>
+        </div>
       </div>
-      <div class="hotkey-row">
-        <span data-i18n="hotkeyToggle">Toggle on/off</span>
-        <input type="text" class="hotkey-input" data-hotkey="toggle" readonly placeholder="press combo" />
-        <button type="button" class="link" data-hotkey-reset="toggle" data-i18n="reset">reset</button>
+      <div class="hero-num">
+        <strong id="stat-net" aria-live="polite">0</strong>
+        <span class="streak" id="streak" hidden></span>
       </div>
-      <p class="muted micro" data-i18n="hotkeyCaptureHelp">Click an input, then press the combo (modifiers + key). Esc cancels.</p>
-    </details>
-  </section>
+      <p class="hero-sub" id="hero-sub"></p>
 
-  <section class="card">
-    <h2 data-i18n="custom">Custom prompt</h2>
-    <select id="customSite"></select>
-    <textarea id="customPrompt" rows="4" spellcheck="true" placeholder="Leave empty to use the selected mode."></textarea>
-    <button type="button" id="clearCustom" class="link" data-i18n="clearCustom">clear custom prompt</button>
-  </section>
+      <div class="chart-wrap">
+        <svg id="chart" class="chart" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Tokens saved per day, last 14 days"></svg>
+        <div class="chart-axis"><span data-i18n="chartTitle">Last 14 days</span><span>today</span></div>
+        <p class="chart-empty" id="chart-empty" data-i18n="chartEmpty" hidden>Send a prompt on a supported site to start the chart.</p>
+      </div>
 
-  <section class="card">
-    <h2 data-i18n="display">Display</h2>
-    <label class="row toggle"><span data-i18n="badge">Show badge</span><input type="checkbox" id="showBadge" /></label>
-    <label class="row toggle"><span data-i18n="visible">Visible injection</span><input type="checkbox" id="visibleInjection" /></label>
-    <p class="muted" data-i18n="visibleHelp">Hidden request editing stays off. It needs broader powers and is harder to trust.</p>
-    <details class="advanced">
-      <summary data-i18n="advanced">Advanced</summary>
-      <label class="row toggle"><span data-i18n="debug">Debug logging</span><input type="checkbox" id="debug" /></label>
-      <p class="muted">Or append <code>?caveman-debug=1</code> to the URL.</p>
-    </details>
-  </section>
+      <div class="minis">
+        <div><b id="stat-prompts">0</b><span data-i18n="statPrompts">prompts</span></div>
+        <div><b id="stat-saved">0</b><span data-i18n="statSaved">output saved</span></div>
+        <div><b id="stat-instr">0</b><span data-i18n="statInstr">instruction cost</span></div>
+      </div>
 
-  <details class="info">
-    <summary data-i18n="howTitle">How it works</summary>
-    <ul class="steps">
-      <li data-i18n="how1">You write your message normally.</li>
-      <li data-i18n="how2">Caveman Web adds a short instruction locally before send.</li>
-      <li data-i18n="how3">The AI site answers shorter. Sometimes a lot shorter.</li>
-      <li data-i18n="how4">Settings stay on your device. Token counts are estimates.</li>
-    </ul>
-  </details>
+      <div class="row-between foot-row">
+        <details class="fold">
+          <summary data-i18n="howEstimated">How is this estimated?</summary>
+          <p class="micro" data-i18n="methodologyBody"></p>
+        </details>
+        <button type="button" id="resetStats" class="link" data-i18n="reset">reset</button>
+      </div>
+    </section>
 
-  <details class="info">
-    <summary data-i18n="examplesTitle">Before / after</summary>
-    <div class="example">
-      <p class="muted" data-i18n="exNormal">Normal</p>
-      <blockquote>Your React component is re-rendering because you create a new object reference on each render. React sees it as changed and renders again.</blockquote>
-      <p class="muted" data-i18n="exCaveman">Caveman</p>
-      <blockquote>New object ref each render. React sees change. Re-render. Use useMemo.</blockquote>
-    </div>
-  </details>
+    <!-- Mode -->
+    <section class="card">
+      <div class="row-between">
+        <h2 data-i18n="mode">Mode</h2>
+        <span class="intensity" id="intensity" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="seg modes" role="radiogroup" aria-label="Mode">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <label class="mode" data-mode="lite"><input type="radio" name="mode" value="lite" /><span data-i18n="modeLite">Lite</span></label>
+        <label class="mode" data-mode="full"><input type="radio" name="mode" value="full" /><span data-i18n="modeFull">Full</span></label>
+        <label class="mode" data-mode="ultra"><input type="radio" name="mode" value="ultra" /><span data-i18n="modeUltra">Ultra</span></label>
+        <label class="mode" data-mode="wenyan"><input type="radio" name="mode" value="wenyan" /><span data-i18n="modeWenyan">Wenyan</span></label>
+      </div>
+      <p class="mode-desc" id="mode-desc"></p>
 
-  <footer data-i18n="footer">Local only. No tracking. No chat storage.</footer>
+      <div class="sample">
+        <div class="row-between">
+          <span class="eyebrow" data-i18n="sampleLabel">Sample reply</span>
+          <span class="pill ok" id="sample-tok"></span>
+        </div>
+        <p class="sample-q" id="sample-q"></p>
+        <p class="sample-a" id="sample-a"></p>
+      </div>
+
+      <details class="fold">
+        <summary data-i18n="instructionLabel">Instruction sent</summary>
+        <p class="instr" id="mode-preview"></p>
+      </details>
+      <p class="micro accent" id="custom-note" hidden></p>
+    </section>
+
+    <!-- Sites -->
+    <section class="card flush">
+      <h2 class="pad" data-i18n="sites">Sites</h2>
+      <div class="sites" id="sites"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="card flush settings">
+      <h2 class="pad" data-i18n="settings">Settings</h2>
+
+      <details class="group">
+        <summary data-i18n="sending">Sending</summary>
+        <div class="group-body">
+          <label class="row"><span data-i18n="preview">Preview before send</span><input type="checkbox" class="switch" id="previewBeforeSend" /></label>
+          <p class="micro" data-i18n="previewHelp"></p>
+          <label class="row">
+            <span data-i18n="placement">Instruction position</span>
+            <select id="promptPlacement">
+              <option value="prepend" data-i18n="before">Before prompt</option>
+              <option value="append" data-i18n="after">After prompt</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary data-i18n="hotkeys">Keyboard shortcuts</summary>
+        <div class="group-body">
+          <label class="row"><span data-i18n="hotkeys">Keyboard shortcuts</span><input type="checkbox" class="switch" id="hotkeys" /></label>
+          <div class="hotkey-row">
+            <span data-i18n="hotkeyCycle">Cycle mode</span>
+            <input type="text" class="kbd" data-hotkey="cycle" readonly />
+            <button type="button" class="link" data-hotkey-reset="cycle" data-i18n="reset">reset</button>
+          </div>
+          <div class="hotkey-row">
+            <span data-i18n="hotkeyToggle">Turn on / off</span>
+            <input type="text" class="kbd" data-hotkey="toggle" readonly />
+            <button type="button" class="link" data-hotkey-reset="toggle" data-i18n="reset">reset</button>
+          </div>
+          <p class="micro" data-i18n="hotkeyCaptureHelp"></p>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary data-i18n="custom">Custom prompt</summary>
+        <div class="group-body">
+          <p class="micro" data-i18n="customHelp"></p>
+          <div class="custom-head">
+            <select id="customSite" aria-label="Site"></select>
+            <button type="button" id="clearCustom" class="link" data-i18n="clearCustom">clear</button>
+          </div>
+          <textarea id="customPrompt" rows="3" spellcheck="true" maxlength="4000"></textarea>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary data-i18n="display">Display</summary>
+        <div class="group-body">
+          <label class="row"><span data-i18n="badge">Badge on chat pages</span><input type="checkbox" class="switch" id="showBadge" /></label>
+          <label class="row"><span data-i18n="toolbarBadge">Mode on toolbar icon</span><input type="checkbox" class="switch" id="toolbarBadge" /></label>
+          <label class="row">
+            <span data-i18n="language">Language</span>
+            <select id="uiLanguage">
+              <option value="en">English</option>
+              <option value="pt">Português</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary data-i18n="advanced">Advanced</summary>
+        <div class="group-body">
+          <label class="row"><span data-i18n="debug">Debug logging</span><input type="checkbox" class="switch" id="debug" /></label>
+          <p class="micro" data-i18n="debugHelp"></p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="exportBtn" data-i18n="exportSettings">Export settings</button>
+            <button type="button" class="btn" id="importBtn" data-i18n="importSettings">Import settings</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden />
+          </div>
+          <p class="micro accent" id="import-msg" role="status" hidden></p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="footer">Local only · No tracking · No chat storage</span>
+    <nav>
+      <a href="#" id="openWelcome" data-i18n="welcome">Welcome tour</a>
+      <a href="https://github.com/bakill3/cavemen-web" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/bakill3/cavemen-web/blob/main/PRIVACY.md" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a>
+    </nav>
+  </footer>
 
   <script src="../shared/browser-polyfill.js"></script>
+  <script src="../shared/sites.js"></script>
   <script src="../shared/defaults.js"></script>
   <script src="../shared/token-estimator.js"></script>
   <script src="../shared/prompt-builder.js"></script>
+  <script src="../shared/state.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/samples.js"></script>
+  <script src="i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

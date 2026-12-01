@@ -1,36 +1,17 @@
-// Playwright config for the Caveman Web extension. Loads the extension as a
-// persistent context against local mock pages that mimic ChatGPT / Claude /
-// generic prompt editors. No external network needed.
+// Playwright config. The suite in tests/e2e loads the real unpacked
+// extension into Chromium and serves local mock pages at the real chat-site
+// URLs, so manifest matching, the service worker and content scripts all run
+// exactly as they do for users. No external network is used.
 "use strict";
 
-const path = require("path");
-
-let defineConfig;
-try {
-  ({ defineConfig } = require("@playwright/test"));
-} catch (_) {
-  // Skip exporting when devDeps not present - run-playwright.js handles this.
-  module.exports = {};
-  return;
-}
+const { defineConfig } = require("@playwright/test");
 
 module.exports = defineConfig({
   testDir: "./tests/e2e",
   timeout: 30 * 1000,
+  expect: { timeout: 5000 },
   fullyParallel: false,
-  reporter: [["list"]],
-  use: {
-    headless: true,
-    viewport: { width: 1024, height: 768 }
-  },
-  projects: [
-    {
-      name: "chromium-extension",
-      use: {
-        // Path to the unpacked extension. The fixture launches a persistent
-        // context so the service worker and content scripts boot.
-        extensionPath: path.resolve(__dirname)
-      }
-    }
-  ]
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]]
 });

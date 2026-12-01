@@ -28,7 +28,7 @@ Honest marketing language only. No guarantees about token savings.
 > - **Lite:** gentle nudge toward concise answers.
 > - **Full:** classic Caveman mode — terse, accurate, no filler.
 > - **Ultra:** maximum compression, bullets only.
-> - **Wenyan / 文言文:** experimental classical-Chinese-flavoured terseness.
+> - **Wenyan / 文言文:** classical-Chinese structure, applied in your own language.
 >
 > **Caveman Web is honest about its limits:**
 > - It is not a magic compressor.

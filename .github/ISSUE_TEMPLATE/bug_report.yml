@@ -1,0 +1,27 @@
+name: Bug report
+description: Something else is broken (popup, stats, hotkeys, preview…).
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, what you expected, what you saw. Please don't paste chat content.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Caveman Web version
+      placeholder: v0.3.0
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output (optional)
+      render: text
