@@ -1,26 +1,35 @@
 // Per-site editor and send-button adapters.
+//
+// Adapters are declarative: a list of editor selectors and send-button
+// selectors, tried in order. Selectors stay authoritative; when every one of
+// them misses (site redesign), a viewport heuristic picks the most likely
+// prompt editor so injection keeps working until the selectors are patched.
+//
+// To add a site: register it in src/shared/sites.js, add a defineAdapter()
+// call below, add host patterns to manifest.json. See docs/ADDING_A_SITE.md.
 (function () {
-  var dom = globalThis.CavemanWeb.dom;
+  var ns = globalThis.CavemanWeb;
+  var dom = ns.dom;
+
+  // ---------- Element predicates ----------
 
   function isContentEditable(el) {
-    if (!el) return false;
-    var ce = el.getAttribute && el.getAttribute("contenteditable");
+    if (!el || !el.getAttribute) return false;
+    var ce = el.getAttribute("contenteditable");
     return ce === "" || ce === "true" || ce === "plaintext-only";
   }
 
   function isFormField(el) {
-    if (!el) return false;
-    return el.tagName === "TEXTAREA" || el.tagName === "INPUT";
+    return !!el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT");
   }
 
   function isProbablyPromptEditor(el) {
     if (!el) return false;
     if (!dom.isVisible(el)) return false;
-    if (el.disabled) return false;
-    if (el.readOnly) return false;
+    if (el.disabled || el.readOnly) return false;
     if (el.getAttribute && el.getAttribute("aria-disabled") === "true") return false;
     if (isFormField(el)) {
-      if (el.type && /^(button|submit|reset|hidden|file|image|checkbox|radio)$/i.test(el.type)) return false;
+      if (el.tagName === "INPUT" && el.type && !/^(text|search)$/i.test(el.type)) return false;
       return true;
     }
     if (isContentEditable(el)) return true;
@@ -28,13 +37,19 @@
     return role === "textbox" || role === "combobox";
   }
 
+  function isEnabledButton(btn) {
+    if (!btn) return false;
+    if (btn.disabled) return false;
+    if (btn.getAttribute && btn.getAttribute("aria-disabled") === "true") return false;
+    return true;
+  }
+
+  // ---------- Text I/O ----------
+
   function setEditorText(el, text) {
     if (!el) return;
-    if (isFormField(el)) {
-      dom.setTextareaValue(el, text);
-    } else {
-      dom.setContentEditableText(el, text);
-    }
+    if (isFormField(el)) dom.setTextareaValue(el, text);
+    else dom.setContentEditableText(el, text);
   }
 
   function getEditorText(el) {
@@ -44,56 +59,76 @@
   }
 
   function clickIfEnabled(btn) {
-    if (!btn) return false;
-    if (btn.disabled) return false;
-    if (btn.getAttribute && btn.getAttribute("aria-disabled") === "true") return false;
+    if (!isEnabledButton(btn)) return false;
     btn.click();
     return true;
   }
 
-  function scopedSendButton(editor, selectors) {
-    if (!editor) return null;
-    var scope = editor.closest("form") ||
-                editor.closest('[role="form"]') ||
-                editor.closest("footer") ||
-                editor.parentElement;
-    for (var i = 0; i < selectors.length && scope; i++) {
-      var node = scope.querySelector(selectors[i]);
-      if (node) return node;
-      var up1 = scope.parentElement;
-      if (up1) {
-        node = up1.querySelector(selectors[i]);
-        if (node) return node;
+  // ---------- Lookup helpers ----------
+
+  function firstMatch(selectors, root) {
+    var scope = root || document;
+    for (var i = 0; i < selectors.length; i++) {
+      var nodes = scope.querySelectorAll(selectors[i]);
+      for (var j = 0; j < nodes.length; j++) {
+        if (dom.isVisible(nodes[j])) return nodes[j];
       }
     }
-    return document.querySelector(selectors[0]) || null;
+    return null;
   }
 
+  // Search outward from the editor: form, then a few ancestor levels, then
+  // the page. Keeps us from clicking an unrelated "Send" elsewhere.
+  function scopedSendButton(editor, selectors) {
+    if (!editor) return firstMatch(selectors);
+    var scopes = [];
+    var form = editor.closest("form") || editor.closest('[role="form"]');
+    if (form) scopes.push(form);
+    var node = editor.parentElement;
+    for (var depth = 0; node && depth < 6; depth++) {
+      scopes.push(node);
+      node = node.parentElement;
+    }
+    for (var s = 0; s < scopes.length; s++) {
+      var hit = firstMatch(selectors, scopes[s]);
+      if (hit) return hit;
+    }
+    return firstMatch(selectors);
+  }
+
+  var GENERIC_EDITORS = [
+    'div[contenteditable="true"][role="textbox"]',
+    'textarea',
+    'div[contenteditable="true"]',
+    '[role="textbox"]'
+  ];
+
+  var GENERIC_SEND = [
+    'button[aria-label*="Send" i]',
+    'button[data-testid*="send" i]',
+    'button[type="submit"]',
+    '[role="button"][aria-label*="Send" i]'
+  ];
+
   function genericEditor() {
-    var selectors = [
-      'textarea',
-      'div[contenteditable="true"][role="textbox"]',
-      'div[contenteditable="true"]',
-      '[role="textbox"]'
-    ];
     var fallback = null;
-    for (var i = 0; i < selectors.length; i++) {
-      var nodes = document.querySelectorAll(selectors[i]);
+    for (var i = 0; i < GENERIC_EDITORS.length; i++) {
+      var nodes = document.querySelectorAll(GENERIC_EDITORS[i]);
       for (var j = 0; j < nodes.length; j++) {
         var n = nodes[j];
         if (!isProbablyPromptEditor(n)) continue;
-        if (document.activeElement === n) return n;
+        if (document.activeElement === n || n.contains(document.activeElement)) return n;
         if (!fallback) fallback = n;
       }
     }
     return fallback;
   }
 
-  // Heuristic when adapter selectors break (site redesign): pick the largest
-  // visible editor anchored near the bottom of the viewport.
+  // Safety net for site redesigns: the largest visible editor anchored near
+  // the bottom of the viewport, with a big bonus for the focused one.
   function viewportEditorFallback() {
     var nodes = document.querySelectorAll(
-      'textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"]'
+      'textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"]'
     );
     var best = null;
     var bestScore = -Infinity;
@@ -101,289 +136,175 @@
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
       if (!isProbablyPromptEditor(n)) continue;
+      // Skip editors nested inside another candidate (ProseMirror wrappers).
+      if (n.parentElement && n.parentElement.closest('[contenteditable="true"]')) continue;
       var r = n.getBoundingClientRect();
       if (r.width < 120 || r.height < 18) continue;
       if (r.bottom < 0 || r.top > vh) continue;
-      var area = r.width * r.height;
-      var distFromBottom = Math.abs(vh - r.bottom);
-      var score = area - distFromBottom * 3;
-      if (document.activeElement === n) score += 1e6;
+      var score = r.width * r.height - Math.abs(vh - r.bottom) * 3;
+      if (document.activeElement === n || n.contains(document.activeElement)) score += 1e6;
       if (score > bestScore) { bestScore = score; best = n; }
     }
     return best;
   }
 
-  // Wrap an adapter's findEditor so a null result falls back to the viewport
-  // heuristic. Adapter selectors stay authoritative; heuristic only fires
-  // when the site DOM changed underneath us.
-  function withHeuristic(adapter) {
-    var original = adapter.findEditor;
-    adapter.findEditor = function () {
-      var found = null;
-      try { found = original.call(adapter); } catch (_) { found = null; }
-      if (found && isProbablyPromptEditor(found)) return found;
-      return viewportEditorFallback();
+  // ---------- Adapter factory ----------
+
+  // spec.editor: array of selectors, or a function returning an element.
+  // spec.send:   array of selectors (scoped to the editor), or function(editor).
+  function defineAdapter(spec) {
+    var site = ns.sites.byKey(spec.key);
+    var adapter = {
+      key: spec.key,
+      name: site ? site.name : spec.key,
+      site: site,
+      matches: function () {
+        var s = ns.sites.forHost(location.hostname);
+        return !!s && s.key === spec.key;
+      },
+      findEditor: function () {
+        var found = null;
+        try {
+          found = typeof spec.editor === "function" ? spec.editor() : firstMatch(spec.editor);
+        } catch (_) { found = null; }
+        if (found && isProbablyPromptEditor(found)) return found;
+        return viewportEditorFallback();
+      },
+      findSendButton: function (editor) {
+        var ed = editor || this.findEditor();
+        try {
+          if (typeof spec.send === "function") return spec.send(ed);
+          return scopedSendButton(ed, spec.send);
+        } catch (_) {
+          return null;
+        }
+      },
+      setEditorText: setEditorText,
+      getEditorText: getEditorText,
+      submit: clickIfEnabled
     };
     return adapter;
   }
 
-  function genericSend(editor) {
-    return scopedSendButton(editor, [
-      'button[aria-label*="Send" i]',
-      'button[data-testid*="send" i]',
-      'button[type="submit"]',
-      '[role="button"][aria-label*="Send" i]'
-    ]);
-  }
+  // ---------- Site adapters ----------
 
-  // -------- ChatGPT --------
-  var chatgpt = {
-    key: "chatgpt",
-    matches: function () {
-      return /(^|\.)chatgpt\.com$/.test(location.hostname) ||
-             /(^|\.)chat\.openai\.com$/.test(location.hostname);
-    },
-    findEditor: function () {
-      return (
-        document.querySelector('#prompt-textarea') ||
-        document.querySelector('div[contenteditable="true"][role="textbox"]') ||
-        document.querySelector('textarea[data-id]') ||
-        document.querySelector('main textarea')
-      );
-    },
-    findSendButton: function () {
-      var editor = this.findEditor();
-      return scopedSendButton(editor, [
+  var registry = [
+    defineAdapter({
+      key: "chatgpt",
+      editor: [
+        '#prompt-textarea',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea[data-id]',
+        'main textarea'
+      ],
+      send: [
         '[data-testid="send-button"]',
         '[data-testid="fruitjuice-send-button"]',
         'button[aria-label*="Send" i]'
-      ]);
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
+      ]
+    }),
 
-  // -------- Claude --------
-  var claude = {
-    key: "claude",
-    matches: function () {
-      return /(^|\.)claude\.ai$/.test(location.hostname);
-    },
-    findEditor: function () {
-      return (
-        document.querySelector('div[contenteditable="true"][role="textbox"]') ||
-        document.querySelector('div.ProseMirror[contenteditable="true"]') ||
-        document.querySelector('[contenteditable="true"]')
-      );
-    },
-    findSendButton: function () {
-      var editor = this.findEditor();
-      return scopedSendButton(editor, [
+    defineAdapter({
+      key: "claude",
+      editor: [
+        'div.ProseMirror[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]',
+        'fieldset [contenteditable="true"]'
+      ],
+      send: [
         'button[aria-label*="Send" i]',
         'button[aria-label*="message" i]',
         'button[type="submit"]'
-      ]);
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
+      ]
+    }),
 
-  // -------- Gemini --------
-  var gemini = {
-    key: "gemini",
-    matches: function () {
-      return /(^|\.)gemini\.google\.com$/.test(location.hostname);
-    },
-    findEditor: function () {
-      return (
-        document.querySelector('rich-textarea div[contenteditable="true"]') ||
-        document.querySelector('div.ql-editor[contenteditable="true"]') ||
-        document.querySelector('div[contenteditable="true"][role="textbox"]')
-      );
-    },
-    findSendButton: function () {
-      var editor = this.findEditor();
-      return scopedSendButton(editor, [
+    defineAdapter({
+      key: "gemini",
+      editor: [
+        'rich-textarea div[contenteditable="true"]',
+        'div.ql-editor[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]'
+      ],
+      send: [
         'button[aria-label*="Send message" i]',
-        'button[aria-label*="Send" i]',
-        'button.send-button'
-      ]);
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
+        'button.send-button',
+        'button[aria-label*="Send" i]'
+      ]
+    }),
 
-  var deepseek = {
-    key: "deepseek",
-    matches: function () {
-      return /(^|\.)chat\.deepseek\.com$/.test(location.hostname);
-    },
-    findEditor: function () {
-      return (
-        document.querySelector('textarea#chat-input') ||
-        document.querySelector('textarea[placeholder]') ||
-        document.querySelector('textarea')
-      );
-    },
-    findSendButton: function () {
-      var editor = this.findEditor();
-      if (!editor) return null;
-      // Walk up to the input row container.
-      var row = editor.closest('[class*="chat"]') ||
-                editor.closest('form') ||
-                editor.parentElement && editor.parentElement.parentElement;
-      var candidates = [
-        'button[aria-label*="Send" i]',
-        'button[type="submit"]',
-        'div[role="button"][aria-disabled="false"]',
-        'div[role="button"]'
-      ];
-      for (var i = 0; i < candidates.length; i++) {
-        var btn = row && row.querySelector(candidates[i]);
-        if (btn) return btn;
+    defineAdapter({
+      key: "deepseek",
+      editor: ['textarea#chat-input', 'textarea[placeholder]', 'textarea'],
+      // DeepSeek's send control is an unlabeled div[role=button] in the
+      // input row, so stay strictly inside that row.
+      send: function (editor) {
+        if (!editor) return null;
+        var row = editor.closest('[class*="chat"]') ||
+                  editor.closest("form") ||
+                  (editor.parentElement && editor.parentElement.parentElement);
+        if (!row) return null;
+        return firstMatch([
+          'button[aria-label*="Send" i]',
+          'button[type="submit"]',
+          'div[role="button"][aria-disabled="false"]',
+          'div[role="button"]'
+        ], row);
       }
-      return null;
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
+    }),
 
-  var mistral = {
-    key: "mistral",
-    matches: function () {
-      return /(^|\.)chat\.mistral\.ai$/.test(location.hostname) ||
-             /(^|\.)lechat\.mistral\.ai$/.test(location.hostname);
-    },
-    findEditor: genericEditor,
-    findSendButton: function () {
-      return genericSend(this.findEditor());
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
+    defineAdapter({ key: "mistral", editor: genericEditor, send: GENERIC_SEND }),
+    defineAdapter({ key: "qwen", editor: genericEditor, send: GENERIC_SEND }),
+    defineAdapter({
+      key: "perplexity",
+      editor: genericEditor,
+      send: ['button[aria-label="Submit" i]'].concat(GENERIC_SEND)
+    }),
+    defineAdapter({ key: "poe", editor: genericEditor, send: GENERIC_SEND })
+  ];
 
-  var qwen = {
-    key: "qwen",
-    matches: function () {
-      return /(^|\.)chat\.qwen\.ai$/.test(location.hostname);
-    },
-    findEditor: genericEditor,
-    findSendButton: function () {
-      return genericSend(this.findEditor());
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
-
-  var perplexity = {
-    key: "perplexity",
-    matches: function () {
-      return /(^|\.)perplexity\.ai$/.test(location.hostname);
-    },
-    findEditor: genericEditor,
-    findSendButton: function () {
-      return genericSend(this.findEditor());
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
-
-  var poe = {
-    key: "poe",
-    matches: function () {
-      return /(^|\.)poe\.com$/.test(location.hostname);
-    },
-    findEditor: genericEditor,
-    findSendButton: function () {
-      return genericSend(this.findEditor());
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
-
-  var fallback = {
-    key: "generic",
-    matches: function () { return true; },
-    findEditor: function () {
-      return (
-        document.querySelector('textarea') ||
-        document.querySelector('[contenteditable="true"]') ||
-        document.querySelector('[role="textbox"]')
-      );
-    },
-    findSendButton: function () {
-      return (
-        document.querySelector('button[type="submit"]') ||
-        document.querySelector('button[aria-label*="Send" i]')
-      );
-    },
-    setEditorText: setEditorText,
-    getEditorText: getEditorText,
-    submit: clickIfEnabled
-  };
-
-  // Install heuristic fallback on every site-specific adapter. The generic
-  // fallback already searches broadly so we leave it alone.
-  [chatgpt, claude, gemini, deepseek, mistral, qwen, perplexity, poe].forEach(withHeuristic);
+  var byKey = {};
+  registry.forEach(function (a) { byKey[a.key] = a; });
 
   function pickAdapter() {
-    var ordered = [chatgpt, claude, gemini, deepseek, mistral, qwen, perplexity, poe];
-    for (var i = 0; i < ordered.length; i++) {
-      if (ordered[i].matches()) return ordered[i];
-    }
-    return fallback;
+    var site = ns.sites.forHost(location.hostname);
+    return (site && byKey[site.key]) || null;
   }
 
-  // Watches the DOM for SPA route changes / late editor mounts and fires a
-  // throttled callback. Used by the content script to keep the badge in sync.
+  function getActiveSite() {
+    var a = pickAdapter();
+    return a ? a.key : null;
+  }
+
+  // Throttled (one per frame) MutationObserver for SPA route changes and
+  // late-mounted editors.
   function createDomWatcher(onChange) {
     var pending = false;
-    function fire() {
+    var raf = typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : function (cb) { return setTimeout(cb, 16); };
+    var mo = new MutationObserver(function () {
       if (pending) return;
       pending = true;
-      var raf = (typeof requestAnimationFrame === "function")
-        ? requestAnimationFrame
-        : function (cb) { return setTimeout(cb, 16); };
       raf(function () {
         pending = false;
         try { onChange(); } catch (_) { /* ignore */ }
       });
-    }
-    var mo = new MutationObserver(fire);
+    });
     try {
       mo.observe(document.documentElement, { childList: true, subtree: true });
     } catch (_) { /* opaque doc */ }
     return mo;
   }
 
-  function getActiveSite() {
-    var a = pickAdapter();
-    return (a && a.key) || null;
-  }
-
-  globalThis.CavemanWeb = globalThis.CavemanWeb || {};
-  globalThis.CavemanWeb.adapters = {
-    chatgpt: chatgpt,
-    claude: claude,
-    gemini: gemini,
-    deepseek: deepseek,
-    mistral: mistral,
-    qwen: qwen,
-    perplexity: perplexity,
-    poe: poe,
-    fallback: fallback,
+  ns.adapters = Object.assign({}, byKey, {
+    registry: registry,
+    defineAdapter: defineAdapter,
     pickAdapter: pickAdapter,
     getActiveSite: getActiveSite,
     isProbablyPromptEditor: isProbablyPromptEditor,
+    isEnabledButton: isEnabledButton,
     viewportEditorFallback: viewportEditorFallback,
+    scopedSendButton: scopedSendButton,
     createDomWatcher: createDomWatcher
-  };
+  });
 })();
