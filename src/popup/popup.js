@@ -1,471 +1,446 @@
-// Popup settings.
+// Popup: savings dashboard + settings.
 (function () {
   var ns = globalThis.CavemanWeb;
+  var api = globalThis.chrome || globalThis.browser;
+  var S = ns.state;
+
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
   var state = null;
-  var customSite = "chatgpt";
-  var statsScope = "lifetime"; // "lifetime" | "session"
-  var siteNames = {
-    chatgpt: "ChatGPT",
-    claude: "Claude",
-    gemini: "Gemini",
-    deepseek: "DeepSeek",
-    mistral: "Mistral",
-    qwen: "Qwen",
-    perplexity: "Perplexity",
-    poe: "Poe"
-  };
+  var statsScope = "lifetime";
+  var customSite = ns.sites.list[0].key;
+  var currentSiteKey = null;
+  var shownNet = 0;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var copy = {
-    en: {
-      tagline: "Make AI answer shorter.",
-      statusOn: "On",
-      statusOff: "Off",
-      enable: "Enable Caveman",
-      mode: "Mode",
-      tokens: "Token estimate",
-      sites: "Sites",
-      send: "Send",
-      preview: "Preview before send",
-      hotkeys: "Hotkeys",
-      placement: "Instruction",
-      language: "UI",
-      before: "Before prompt",
-      after: "After prompt",
-      hotkeyHelp: "Ctrl+Shift+M cycles mode. Ctrl+Shift+E toggles the extension.",
-      custom: "Custom prompt",
-      clearCustom: "clear custom prompt",
-      display: "Display",
-      badge: "Show badge",
-      visible: "Visible injection",
-      visibleHelp: "Hidden request editing stays off. It needs broader powers and is harder to trust.",
-      advanced: "Advanced",
-      debug: "Debug logging",
-      reset: "reset",
-      statPrompts: "prompts enhanced",
-      statSaved: "est. saved output tokens",
-      statInstr: "instruction tokens added",
-      statNet: "est. net tokens saved",
-      statsHelp: "Estimates only. No chat text stored.",
-      howTitle: "How it works",
-      how1: "You write your message normally.",
-      how2: "Caveman Web adds a short instruction locally before send.",
-      how3: "The AI site answers shorter. Sometimes a lot shorter.",
-      how4: "Settings stay on your device. Token counts are estimates.",
-      examplesTitle: "Before / after",
-      exNormal: "Normal",
-      exCaveman: "Caveman",
-      footer: "Local only. No tracking. No chat storage.",
-      scopeLifetime: "Lifetime",
-      scopeSession: "Session",
-      howEstimated: "How is this estimated?",
-      methodologyBody: "Local heuristic. Input tokens ≈ words + punctuation + CJK chars. Saving rates per mode: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Real tokenizers (GPT, Claude) differ. Treat numbers as direction, not truth.",
-      modeHint: "Hover a mode for a one-line description.",
-      hotkeyCustomize: "Customize hotkeys",
-      hotkeyCycle: "Cycle mode",
-      hotkeyToggle: "Toggle on/off",
-      hotkeyCaptureHelp: "Click an input, then press the combo (modifiers + key). Esc cancels."
-    },
-    pt: {
-      tagline: "Faz a IA responder mais curto.",
-      statusOn: "Ligado",
-      statusOff: "Desligado",
-      enable: "Ativar Caveman",
-      mode: "Modo",
-      tokens: "Estimativa de tokens",
-      sites: "Sites",
-      send: "Envio",
-      preview: "Prévia antes de enviar",
-      hotkeys: "Atalhos",
-      placement: "Instrução",
-      language: "UI",
-      before: "Antes do prompt",
-      after: "Depois do prompt",
-      hotkeyHelp: "Ctrl+Shift+M troca o modo. Ctrl+Shift+E liga ou desliga.",
-      custom: "Prompt custom",
-      clearCustom: "limpar prompt custom",
-      display: "Tela",
-      badge: "Mostrar badge",
-      visible: "Injeção visível",
-      visibleHelp: "Edição escondida de request fica desligada. Pede poderes demais.",
-      advanced: "Avançado",
-      debug: "Log de debug",
-      reset: "zerar",
-      statPrompts: "prompts melhorados",
-      statSaved: "tokens de saída poupados (est.)",
-      statInstr: "tokens de instrução adicionados",
-      statNet: "tokens líquidos poupados (est.)",
-      statsHelp: "Só estimativas. Nenhum chat é salvo.",
-      howTitle: "Como funciona",
-      how1: "Você escreve normal.",
-      how2: "Caveman Web adiciona uma instrução curta antes do envio, local.",
-      how3: "O site de IA responde mais curto. Às vezes muito mais.",
-      how4: "Configurações ficam no seu aparelho. Contagens são estimativas.",
-      examplesTitle: "Antes / depois",
-      exNormal: "Normal",
-      exCaveman: "Caveman",
-      footer: "Tudo local. Sem tracking. Sem salvar chat.",
-      scopeLifetime: "Total",
-      scopeSession: "Sessão",
-      howEstimated: "Como é estimado?",
-      methodologyBody: "Heurística local. Tokens de entrada ≈ palavras + pontuação + CJK. Taxas por modo: Lite 20%, Full 40%, Ultra 60%, Wenyan 65%. Tokenizadores reais (GPT, Claude) variam. Use os números como direção, não verdade absoluta.",
-      modeHint: "Passe o mouse num modo para uma descrição curta.",
-      hotkeyCustomize: "Customizar atalhos",
-      hotkeyCycle: "Trocar modo",
-      hotkeyToggle: "Liga/desliga",
-      hotkeyCaptureHelp: "Clique no campo e pressione a combinação. Esc cancela."
-    },
-    zh: {
-      tagline: "让 AI 回答更短。",
-      statusOn: "开",
-      statusOff: "关",
-      enable: "启用 Caveman",
-      mode: "模式",
-      tokens: "Token 估算",
-      sites: "网站",
-      send: "发送",
-      preview: "发送前预览",
-      hotkeys: "快捷键",
-      placement: "指令位置",
-      language: "界面",
-      before: "放在 prompt 前",
-      after: "放在 prompt 后",
-      hotkeyHelp: "Ctrl+Shift+M 切换模式。Ctrl+Shift+E 开关扩展。",
-      custom: "自定义提示",
-      clearCustom: "清除自定义提示",
-      display: "显示",
-      badge: "显示标记",
-      visible: "显示注入内容",
-      visibleHelp: "不做隐藏请求改写。权限更大，也更难信任。",
-      advanced: "高级",
-      debug: "调试日志",
-      reset: "重置",
-      statPrompts: "已增强的 prompt",
-      statSaved: "估算节省输出 token",
-      statInstr: "指令增加的 token",
-      statNet: "估算净节省 token",
-      statsHelp: "仅为估算。不保存聊天内容。",
-      howTitle: "如何工作",
-      how1: "你正常输入。",
-      how2: "Caveman Web 在发送前本地加一段简短指令。",
-      how3: "AI 回答更短。有时短很多。",
-      how4: "设置保留在本机。Token 数为估算。",
-      examplesTitle: "前 / 后",
-      exNormal: "普通",
-      exCaveman: "Caveman",
-      footer: "本地运行。无跟踪。不保存聊天。",
-      scopeLifetime: "总计",
-      scopeSession: "本次",
-      howEstimated: "如何估算？",
-      methodologyBody: "本地启发式估算。输入 token ≈ 单词 + 标点 + CJK 字符。各模式节省率：Lite 20%、Full 40%、Ultra 60%、Wenyan 65%。真实 GPT/Claude 分词器与此不同。数值仅供参考方向。",
-      modeHint: "悬停在模式上查看说明。",
-      hotkeyCustomize: "自定义快捷键",
-      hotkeyCycle: "切换模式",
-      hotkeyToggle: "开/关",
-      hotkeyCaptureHelp: "点击输入框，按下组合键。Esc 取消。"
-    },
-    ja: {
-      tagline: "AI の返事を短くする。",
-      statusOn: "オン",
-      statusOff: "オフ",
-      enable: "Caveman を有効化",
-      mode: "モード",
-      tokens: "トークン概算",
-      sites: "サイト",
-      send: "送信",
-      preview: "送信前に確認",
-      hotkeys: "ショートカット",
-      placement: "指示",
-      language: "UI",
-      before: "プロンプトの前",
-      after: "プロンプトの後",
-      hotkeyHelp: "Ctrl+Shift+M でモード切替。Ctrl+Shift+E でオンオフ。",
-      custom: "カスタムプロンプト",
-      clearCustom: "カスタムを消す",
-      display: "表示",
-      badge: "バッジを表示",
-      visible: "注入を表示",
-      visibleHelp: "隠しリクエスト編集は使いません。権限が広くなりすぎます。",
-      advanced: "詳細",
-      debug: "デバッグログ",
-      reset: "リセット",
-      statPrompts: "強化したプロンプト",
-      statSaved: "節約推定 出力トークン",
-      statInstr: "指示で増えたトークン",
-      statNet: "純節約 推定トークン",
-      statsHelp: "概算のみ。チャット文は保存しません。",
-      howTitle: "仕組み",
-      how1: "普通に入力する。",
-      how2: "送信前に Caveman Web が短い指示をローカルで追加する。",
-      how3: "AI の返事が短くなる。時にはかなり短く。",
-      how4: "設定は端末内。トークン数は概算。",
-      examplesTitle: "ビフォー / アフター",
-      exNormal: "普通",
-      exCaveman: "Caveman",
-      footer: "ローカルのみ。追跡なし。チャット保存なし。",
-      scopeLifetime: "累計",
-      scopeSession: "セッション",
-      howEstimated: "推定方法は？",
-      methodologyBody: "ローカル概算。入力トークン ≈ 単語 + 句読点 + CJK 文字。節約率：Lite 20%、Full 40%、Ultra 60%、Wenyan 65%。実際の GPT/Claude のトークナイザとは異なります。数値は目安です。",
-      modeHint: "モードにマウスを乗せると説明が出ます。",
-      hotkeyCustomize: "ショートカットを変更",
-      hotkeyCycle: "モード切替",
-      hotkeyToggle: "オン / オフ",
-      hotkeyCaptureHelp: "入力欄をクリックしてキー組み合わせを押す。Esc で取消。"
-    }
-  };
+  var DESC_KEY = { lite: "descLite", full: "descFull", ultra: "descUltra", wenyan: "descWenyan" };
 
-  function withDefaults(obj) {
-    var d = ns.defaults;
-    var merged = Object.assign({}, d, obj || {});
-    merged.sites = Object.assign({}, d.sites, (obj && obj.sites) || {});
-    merged.customPrompts = Object.assign({}, d.customPrompts, (obj && obj.customPrompts) || {});
-    merged.stats = Object.assign({}, d.stats, (obj && obj.stats) || {});
-    merged.sessionStats = Object.assign({}, d.sessionStats, (obj && obj.sessionStats) || {});
-    merged.hotkeyBindings = Object.assign({}, d.hotkeyBindings, (obj && obj.hotkeyBindings) || {});
-    return merged;
+  function t(key, vars) {
+    return ns.i18n.t((state && state.uiLanguage) || "en", key, vars);
   }
 
-  function formatBinding(b) {
-    if (!b || !b.key) return "(unset)";
-    var parts = [];
-    if (b.ctrl) parts.push("Ctrl");
-    if (b.shift) parts.push("Shift");
-    if (b.alt) parts.push("Alt");
-    if (b.meta) parts.push("Meta");
-    parts.push(String(b.key).length === 1 ? String(b.key).toUpperCase() : String(b.key));
-    return parts.join("+");
-  }
-
-  async function save(patch) {
+  function save(patch) {
     Object.assign(state, patch);
-    await ns.storage.set(patch);
+    return ns.storage.set(patch);
   }
 
-  function render() {
-    applyLanguage();
-    $("#enabled").checked = !!state.enabled;
-    renderStatusPill();
-    $$('input[name="mode"]').forEach(function (r) { r.checked = (r.value === state.mode); });
-    $$('input[data-site]').forEach(function (c) {
-      c.checked = state.sites[c.dataset.site] !== false;
-    });
-    $("#showBadge").checked = !!state.showBadge;
-    $("#visibleInjection").checked = state.visibleInjection !== false;
-    $("#previewBeforeSend").checked = !!state.previewBeforeSend;
-    $("#hotkeys").checked = state.hotkeys !== false;
-    $("#promptPlacement").value = state.promptPlacement || "prepend";
-    $("#uiLanguage").value = state.uiLanguage || "en";
-    $("#debug").checked = !!state.debug;
-    renderCustomSites();
-    renderCustomPrompt();
-    renderPreview();
-    renderStats();
-    renderHotkeys();
-    renderScopeButtons();
-  }
-
-  function renderHotkeys() {
-    var bindings = state.hotkeyBindings || ns.defaults.hotkeyBindings;
-    $$('input[data-hotkey]').forEach(function (input) {
-      var key = input.getAttribute("data-hotkey");
-      input.value = formatBinding(bindings[key]);
-    });
-  }
-
-  function renderScopeButtons() {
-    $$('.scope-btn').forEach(function (b) {
-      b.classList.toggle("active", b.dataset.scope === statsScope);
-    });
-  }
-
-  function renderStatusPill() {
-    var pill = $("#status-pill");
-    if (!pill) return;
-    var dict = copy[state.uiLanguage] || copy.en;
-    var on = !!state.enabled;
-    pill.textContent = on ? dict.statusOn : dict.statusOff;
-    pill.classList.toggle("on", on);
-    pill.classList.toggle("off", !on);
-  }
+  // ---------- Rendering ----------
 
   function applyLanguage() {
-    var dict = copy[state.uiLanguage] || copy.en;
+    document.documentElement.lang = state.uiLanguage || "en";
     $$("[data-i18n]").forEach(function (el) {
-      var key = el.getAttribute("data-i18n");
-      if (dict[key]) el.textContent = dict[key];
+      el.textContent = t(el.getAttribute("data-i18n"));
     });
-  }
-
-  function renderPreview() {
-    var instr = ns.prompt.getInstruction(state.mode, state.customPrompts[customSite]);
-    $("#mode-preview").textContent = instr;
-  }
-
-  function renderCustomSites() {
-    var select = $("#customSite");
-    if (select.options.length) return;
-    Object.keys(siteNames).forEach(function (key) {
-      var opt = document.createElement("option");
-      opt.value = key;
-      opt.textContent = siteNames[key];
-      select.appendChild(opt);
+    $$("[data-i18n-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
     });
-    select.value = customSite;
+    $("#customPrompt").placeholder = t("customPlaceholder");
+    $$("input[data-hotkey]").forEach(function (i) { i.placeholder = t("pressCombo"); });
   }
 
-  function renderCustomPrompt() {
-    $("#customSite").value = customSite;
-    $("#customPrompt").value = state.customPrompts[customSite] || "";
+  function renderPower() {
+    var on = !!state.enabled;
+    $("#enabled").checked = on;
+    $("#status-text").textContent = on ? t("statusOn") : t("statusOff");
+    document.body.classList.toggle("is-off", !on);
+  }
+
+  function animateNumber(el, from, to) {
+    if (reduceMotion || from === to) {
+      el.textContent = S.formatCompact(to);
+      return;
+    }
+    var start = performance.now();
+    var dur = 650;
+    function step(now) {
+      var p = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = S.formatCompact(from + (to - from) * eased);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
   }
 
   function renderStats() {
     var s = (statsScope === "session" ? state.sessionStats : state.stats) || {};
-    $("#stat-prompts").textContent = s.promptsEnhanced || 0;
-    $("#stat-instr").textContent = s.instructionTokens || 0;
-    $("#stat-saved").textContent = s.estSavedOutputTokens || 0;
-    var net = s.estNetSavedTokens;
-    if (typeof net !== "number") {
-      net = Math.max(0, (s.estSavedOutputTokens || 0) - (s.instructionTokens || 0));
-    }
-    $("#stat-net").textContent = net;
+    var net = typeof s.estNetSavedTokens === "number"
+      ? s.estNetSavedTokens
+      : Math.max(0, (s.estSavedOutputTokens || 0) - (s.instructionTokens || 0));
+    animateNumber($("#stat-net"), shownNet, net);
+    shownNet = net;
+    $("#stat-net").title = String(net);
+    $("#stat-prompts").textContent = S.formatCompact(s.promptsEnhanced || 0);
+    $("#stat-saved").textContent = S.formatCompact(s.estSavedOutputTokens || 0);
+    $("#stat-instr").textContent = S.formatCompact(s.instructionTokens || 0);
+    $("#hero-sub").textContent = t("heroSub", { prompts: S.formatCompact(s.promptsEnhanced || 0) });
+    $$(".seg-btn").forEach(function (b) {
+      var active = b.dataset.scope === statsScope;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+
+    var streak = S.streak(state.history);
+    var streakEl = $("#streak");
+    streakEl.hidden = streak < 2;
+    streakEl.textContent = t("streak", { n: streak });
   }
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+
+  // Smooth path through points (Catmull-Rom converted to cubic Béziers),
+  // with control points clamped to the chart so curves never dip below zero.
+  function smoothPath(pts, H) {
+    if (pts.length < 2) return "";
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i];
+      var p1 = pts[i];
+      var p2 = pts[i + 1];
+      var p3 = pts[i + 2] || p2;
+      var c1y = Math.min(H, Math.max(0, p1[1] + (p2[1] - p0[1]) / 6));
+      var c2y = Math.min(H, Math.max(0, p2[1] - (p3[1] - p1[1]) / 6));
+      d += " C" + (p1[0] + (p2[0] - p0[0]) / 6) + "," + c1y + " " +
+        (p2[0] - (p3[0] - p1[0]) / 6) + "," + c2y + " " + p2[0] + "," + p2[1];
+    }
+    return d;
+  }
+
+  function renderChart() {
+    var chart = $("#chart");
+    var days = S.lastNDays(state.history, 14);
+    var max = days.reduce(function (m, d) { return Math.max(m, d.net); }, 0);
+    var any = days.some(function (d) { return d.prompts > 0; });
+    var W = 300, H = 80, top = 8;
+    var step = W / (days.length - 1);
+    var pts = days.map(function (d, i) {
+      var y = max > 0 ? H - (d.net / max) * (H - top) : H - 1;
+      return [Math.round(i * step * 10) / 10, Math.round(y * 10) / 10];
+    });
+
+    chart.textContent = "";
+    var defs = svg("defs");
+    var g = svg("linearGradient", { id: "area-grad", x1: "0", y1: "0", x2: "0", y2: "1" });
+    g.appendChild(svg("stop", { offset: "0%", style: "stop-color:var(--accent);stop-opacity:.28" }));
+    g.appendChild(svg("stop", { offset: "100%", style: "stop-color:var(--accent);stop-opacity:0" }));
+    defs.appendChild(g);
+    chart.appendChild(defs);
+
+    [0.33, 0.66].forEach(function (f) {
+      chart.appendChild(svg("line", { "class": "grid", x1: 0, x2: W, y1: H * f, y2: H * f }));
+    });
+
+    if (any) {
+      var line = smoothPath(pts, H);
+      chart.appendChild(svg("path", { "class": "area", d: line + " L" + W + "," + H + " L0," + H + " Z" }));
+      chart.appendChild(svg("path", { "class": "line", d: line }));
+      pts.forEach(function (p, i) {
+        var d = days[i];
+        var hit = svg("rect", { "class": "hit", x: p[0] - step / 2, y: 0, width: step, height: H });
+        var title = svg("title");
+        title.textContent = t("chartTip", {
+          day: d.date.toLocaleDateString(state.uiLanguage || "en", { month: "short", day: "numeric" }),
+          prompts: d.prompts,
+          net: S.formatCompact(d.net)
+        });
+        hit.appendChild(title);
+        chart.appendChild(hit);
+        chart.appendChild(svg("circle", {
+          "class": "dot" + (i === pts.length - 1 ? " today" : ""), cx: p[0], cy: p[1], r: 3.5
+        }));
+      });
+    }
+    $("#chart-empty").hidden = any;
+  }
+
+  function renderMode() {
+    $$('input[name="mode"]').forEach(function (r) { r.checked = r.value === state.mode; });
+    $("#mode-desc").textContent = t(DESC_KEY[state.mode] || "descFull");
+    $("#intensity").setAttribute("data-level", String(S.MODES.indexOf(state.mode) + 1));
+
+    var sample = ns.samples;
+    var answer = sample[state.mode] || sample.full;
+    var a = $("#sample-a");
+    a.textContent = answer;
+    a.style.animation = "none";
+    void a.offsetWidth;
+    a.style.animation = "";
+    $("#sample-q").textContent = sample.question;
+    $("#sample-tok").textContent = t("sampleTokens", {
+      a: ns.tokens.estimate(sample.normal),
+      b: ns.tokens.estimate(answer)
+    });
+
+    var previewSite = currentSiteKey || customSite;
+    var custom = (state.customPrompts[previewSite] || "").trim();
+    $("#mode-preview").textContent = ns.prompt.getInstruction(state.mode, custom);
+    var note = $("#custom-note");
+    note.hidden = !custom;
+    if (custom) note.textContent = t("customActive", { site: ns.sites.byKey(previewSite).name });
+  }
+
+  function renderSites() {
+    var wrap = $("#sites");
+    if (!wrap.children.length) {
+      ns.sites.list.forEach(function (site) {
+        var label = document.createElement("label");
+        label.className = "site";
+        label.dataset.site = site.key;
+        label.innerHTML =
+          '<span class="site-dot"></span>' +
+          '<span class="site-meta"><span class="site-name"></span><span class="site-count"></span></span>' +
+          '<input type="checkbox" class="switch" />';
+        var dot = label.querySelector(".site-dot");
+        dot.style.background = site.color;
+        dot.style.color = site.color;
+        label.querySelector(".site-name").textContent = site.name;
+        var input = label.querySelector("input");
+        input.setAttribute("aria-label", site.name);
+        input.addEventListener("change", function () {
+          var sites = Object.assign({}, state.sites);
+          sites[site.key] = input.checked;
+          save({ sites: sites }).then(renderSites);
+        });
+        wrap.appendChild(label);
+      });
+    }
+    $$(".site").forEach(function (label) {
+      var key = label.dataset.site;
+      var on = state.sites[key] !== false;
+      label.querySelector("input").checked = on;
+      label.classList.toggle("off", !on);
+      label.classList.toggle("current", key === currentSiteKey);
+      var count = (state.siteStats[key] && state.siteStats[key].prompts) || 0;
+      label.querySelector(".site-count").textContent =
+        key === currentSiteKey ? "● " + t("activeTab") : t("sitePrompts", { n: S.formatCompact(count) });
+    });
+  }
+
+  function formatBinding(b) {
+    if (!b || !b.key) return "—";
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || "");
+    var parts = [];
+    if (b.ctrl) parts.push(mac ? "⌃" : "Ctrl");
+    if (b.alt) parts.push(mac ? "⌥" : "Alt");
+    if (b.shift) parts.push(mac ? "⇧" : "Shift");
+    if (b.meta) parts.push(mac ? "⌘" : "Win");
+    parts.push(b.key.length === 1 ? b.key.toUpperCase() : b.key);
+    return parts.join(mac ? " " : " + ");
+  }
+
+  function renderSettings() {
+    $("#previewBeforeSend").checked = !!state.previewBeforeSend;
+    $("#promptPlacement").value = state.promptPlacement || "prepend";
+    $("#hotkeys").checked = state.hotkeys !== false;
+    $("#showBadge").checked = state.showBadge !== false;
+    $("#toolbarBadge").checked = state.toolbarBadge !== false;
+    $("#uiLanguage").value = state.uiLanguage || "en";
+    $("#debug").checked = !!state.debug;
+    $$("input[data-hotkey]").forEach(function (input) {
+      if (document.activeElement !== input) {
+        input.value = formatBinding(state.hotkeyBindings[input.dataset.hotkey]);
+      }
+    });
+
+    var select = $("#customSite");
+    if (!select.options.length) {
+      ns.sites.list.forEach(function (site) {
+        var opt = document.createElement("option");
+        opt.value = site.key;
+        opt.textContent = site.name;
+        select.appendChild(opt);
+      });
+    }
+    select.value = customSite;
+    var ta = $("#customPrompt");
+    if (document.activeElement !== ta) ta.value = state.customPrompts[customSite] || "";
+  }
+
+  function render() {
+    applyLanguage();
+    renderPower();
+    renderStats();
+    renderChart();
+    renderMode();
+    renderSites();
+    renderSettings();
+  }
+
+  // ---------- Events ----------
 
   function bind() {
     $("#enabled").addEventListener("change", function (e) {
-      save({ enabled: e.target.checked }).then(renderStatusPill);
+      save({ enabled: e.target.checked }).then(renderPower);
     });
 
     $$('input[name="mode"]').forEach(function (r) {
       r.addEventListener("change", function (e) {
-        if (e.target.checked) {
-          state.mode = e.target.value;
-          save({ mode: e.target.value }).then(renderPreview);
-        }
+        if (e.target.checked) save({ mode: e.target.value }).then(renderMode);
       });
     });
 
-    $$('input[data-site]').forEach(function (c) {
-      c.addEventListener("change", function () {
-        var sites = Object.assign({}, state.sites);
-        sites[c.dataset.site] = c.checked;
-        state.sites = sites;
-        save({ sites: sites });
+    $$(".seg-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        statsScope = b.dataset.scope;
+        renderStats();
       });
     });
 
-    $("#showBadge").addEventListener("change", function (e) { save({ showBadge: e.target.checked }); });
-    $("#visibleInjection").addEventListener("change", function (e) { save({ visibleInjection: e.target.checked }); });
-    $("#previewBeforeSend").addEventListener("change", function (e) { save({ previewBeforeSend: e.target.checked }); });
-    $("#hotkeys").addEventListener("change", function (e) { save({ hotkeys: e.target.checked }); });
+    $("#resetStats").addEventListener("click", function () {
+      if (!window.confirm(t("resetConfirm"))) return;
+      var patch = statsScope === "session"
+        ? { sessionStats: ns.emptyStats() }
+        : { stats: ns.emptyStats(), sessionStats: ns.emptyStats(), history: {}, siteStats: {} };
+      save(patch).then(render);
+    });
+
+    [
+      ["#previewBeforeSend", "previewBeforeSend"],
+      ["#hotkeys", "hotkeys"],
+      ["#showBadge", "showBadge"],
+      ["#toolbarBadge", "toolbarBadge"],
+      ["#debug", "debug"]
+    ].forEach(function (pair) {
+      $(pair[0]).addEventListener("change", function (e) {
+        var patch = {};
+        patch[pair[1]] = e.target.checked;
+        save(patch);
+      });
+    });
+
     $("#promptPlacement").addEventListener("change", function (e) { save({ promptPlacement: e.target.value }); });
-    $("#uiLanguage").addEventListener("change", function (e) {
-      save({ uiLanguage: e.target.value }).then(render);
-    });
-    $("#debug").addEventListener("change", function (e) { save({ debug: e.target.checked }); });
+    $("#uiLanguage").addEventListener("change", function (e) { save({ uiLanguage: e.target.value }).then(render); });
 
     $("#customSite").addEventListener("change", function (e) {
       customSite = e.target.value;
-      renderCustomPrompt();
-      renderPreview();
+      $("#customPrompt").value = state.customPrompts[customSite] || "";
+      renderMode();
     });
 
+    var customTimer = null;
     $("#customPrompt").addEventListener("input", function (e) {
       var customPrompts = Object.assign({}, state.customPrompts);
       customPrompts[customSite] = e.target.value;
       state.customPrompts = customPrompts;
-      ns.storage.set({ customPrompts: customPrompts });
-      renderPreview();
+      renderMode();
+      clearTimeout(customTimer);
+      customTimer = setTimeout(function () { ns.storage.set({ customPrompts: customPrompts }); }, 250);
     });
 
     $("#clearCustom").addEventListener("click", function () {
       var customPrompts = Object.assign({}, state.customPrompts);
       customPrompts[customSite] = "";
-      state.customPrompts = customPrompts;
-      save({ customPrompts: customPrompts }).then(render);
+      $("#customPrompt").value = "";
+      save({ customPrompts: customPrompts }).then(renderMode);
     });
 
-    $("#resetStats").addEventListener("click", function () {
-      var fresh = {
-        promptsEnhanced: 0,
-        instructionTokens: 0,
-        userPromptTokens: 0,
-        estSavedOutputTokens: 0,
-        estNetSavedTokens: 0
-      };
-      if (statsScope === "session") {
-        state.sessionStats = fresh;
-        save({ sessionStats: fresh }).then(renderStats);
-      } else {
-        var freshSession = Object.assign({}, fresh);
-        state.stats = fresh;
-        state.sessionStats = freshSession;
-        save({ stats: fresh, sessionStats: freshSession }).then(renderStats);
-      }
-    });
-
-    $$('.scope-btn').forEach(function (b) {
-      b.addEventListener("click", function () {
-        statsScope = b.dataset.scope;
-        renderScopeButtons();
-        renderStats();
-      });
-    });
-
-    $$('input[data-hotkey]').forEach(function (input) {
-      var name = input.getAttribute("data-hotkey");
+    $$("input[data-hotkey]").forEach(function (input) {
+      var name = input.dataset.hotkey;
+      input.addEventListener("focus", function () { input.value = ""; });
+      input.addEventListener("blur", renderSettings);
       input.addEventListener("keydown", function (e) {
+        if (e.key === "Tab") return;
         e.preventDefault();
         if (e.key === "Escape") { input.blur(); return; }
-        if (e.key === "Tab") return;
         if (["Control", "Shift", "Alt", "Meta"].indexOf(e.key) !== -1) return;
-        var binding = {
-          ctrl: !!e.ctrlKey,
-          shift: !!e.shiftKey,
-          alt: !!e.altKey,
-          meta: !!e.metaKey,
+        // Require Ctrl/Alt/Meta so a binding can't swallow normal typing.
+        if (!e.ctrlKey && !e.altKey && !e.metaKey) return;
+        var bindings = Object.assign({}, state.hotkeyBindings);
+        bindings[name] = {
+          ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey,
           key: String(e.key).toLowerCase()
         };
-        if (!binding.ctrl && !binding.alt && !binding.meta) {
-          // Require at least one non-shift modifier to avoid swallowing normal typing.
-          return;
-        }
-        var bindings = Object.assign({}, state.hotkeyBindings || ns.defaults.hotkeyBindings);
-        bindings[name] = binding;
-        state.hotkeyBindings = bindings;
-        save({ hotkeyBindings: bindings }).then(renderHotkeys);
-        input.blur();
+        save({ hotkeyBindings: bindings }).then(function () { input.blur(); });
       });
     });
 
-    $$('[data-hotkey-reset]').forEach(function (btn) {
+    $$("[data-hotkey-reset]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var name = btn.getAttribute("data-hotkey-reset");
-        var bindings = Object.assign({}, state.hotkeyBindings || {});
+        var name = btn.dataset.hotkeyReset;
+        var bindings = Object.assign({}, state.hotkeyBindings);
         bindings[name] = Object.assign({}, ns.defaults.hotkeyBindings[name]);
-        state.hotkeyBindings = bindings;
-        save({ hotkeyBindings: bindings }).then(renderHotkeys);
+        save({ hotkeyBindings: bindings }).then(renderSettings);
       });
+    });
+
+    $("#exportBtn").addEventListener("click", function () {
+      var blob = new Blob([JSON.stringify(S.exportSettings(state), null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "caveman-web-settings.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
+    $("#importBtn").addEventListener("click", function () { $("#importFile").click(); });
+    $("#importFile").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var msg = $("#import-msg");
+      file.text().then(function (txt) {
+        var parsed = null;
+        try { parsed = JSON.parse(txt); } catch (_) { parsed = null; }
+        var clean = parsed && parsed.app === "caveman-web" ? S.sanitizeImport(parsed) : null;
+        if (!clean) throw new Error("invalid");
+        return save(clean).then(function () {
+          state = S.withDefaults(state);
+          render();
+          msg.textContent = t("imported");
+        });
+      }).catch(function () {
+        msg.textContent = t("importFailed");
+      }).then(function () {
+        msg.hidden = false;
+        e.target.value = "";
+      });
+    });
+
+    $("#openWelcome").addEventListener("click", function (e) {
+      e.preventDefault();
+      api.tabs.create({ url: api.runtime.getURL("src/welcome/welcome.html") });
+      window.close();
+    });
+  }
+
+  // Which supported site is the active tab on? Needs no extra permission:
+  // tab URLs are visible for hosts we already have host access to.
+  function detectCurrentSite() {
+    return new Promise(function (resolve) {
+      try {
+        api.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+          var url = tabs && tabs[0] && tabs[0].url;
+          if (!url) return resolve(null);
+          try {
+            var site = ns.sites.forHost(new URL(url).hostname);
+            resolve(site ? site.key : null);
+          } catch (_) { resolve(null); }
+        });
+      } catch (_) { resolve(null); }
     });
   }
 
   ns.storage.onChanged(function (changes) {
-    Object.keys(changes).forEach(function (k) {
-      state[k] = changes[k].newValue;
-    });
-    if (!state.sites) state.sites = ns.defaults.sites;
-    if (!state.customPrompts) state.customPrompts = ns.defaults.customPrompts;
-    if (!state.stats) state.stats = ns.defaults.stats;
-    if (!state.sessionStats) state.sessionStats = ns.defaults.sessionStats;
-    if (!state.hotkeyBindings) state.hotkeyBindings = ns.defaults.hotkeyBindings;
+    if (!state) return;
+    var patch = {};
+    Object.keys(changes).forEach(function (k) { patch[k] = changes[k].newValue; });
+    state = S.withDefaults(Object.assign({}, state, patch));
     render();
   });
 
-  (async function () {
-    var raw = await ns.storage.getAll();
-    state = withDefaults(raw);
+  (async function init() {
+    var manifest = api.runtime.getManifest ? api.runtime.getManifest() : null;
+    if (manifest) $("#version").textContent = "v" + manifest.version;
+    state = S.withDefaults(await ns.storage.getAll());
+    currentSiteKey = await detectCurrentSite();
+    if (currentSiteKey) customSite = currentSiteKey;
     render();
     bind();
   })();
